@@ -11,7 +11,9 @@
   ran against Mac Studio oMLX, with nine reference checks on the official
   localnet. Results are in [the run artifact](evidence/omlx-2026-12-01.json).
 - The opt-in pytest suite passed all 37 tests, including the real Docker
-  fixture and simnet adapter. Local package build and uvx from checkout passed.
+  fixture and simnet adapter. A separate real-block seed and metagraph read
+  verified three UIDs on the 12-second fixture. Local package build and uvx
+  from checkout passed.
 - Install and demo instructions in [README](README.md). HackQuest copy, short
   pitch and a 2:45 script in [SUBMISSION](SUBMISSION.md).
 

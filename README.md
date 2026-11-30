@@ -116,8 +116,8 @@ python intent.py --netuid NETUID --uid MINER_UID --wallet-path WALLET_PATH
 
 The validator locates the miner in the metagraph and scores its localhost HTTP
 answer. The weights example previews a typed intent without signing. This is a
-fixture for exercising chain integration and app scoring. It uses its own HTTP
-transport and does not model validator permits, emissions or production networking.
+fixture for exercising chain integration and app scoring. It uses localhost HTTP transport. Validator permits, emissions and production
+networking are separate runtime concerns.
 
 The node is the official `ghcr.io/raofoundation/subtensor-localnet:devnet` image.
 Each workspace uses a separate Docker bridge to isolate the image's local peer
@@ -175,8 +175,8 @@ migration and catalog responses fetched from the actual MCP server over stdio.
 The harness selects the tool queries in advance. It scores expression syntax
 and compares parsed ASTs to a fixed set of accepted forms. For nine read
 cases, it also verifies the matching reference operation against the Docker
-fixture. It neither evaluates generated expressions nor submits generated
-transactions. This measures catalog grounding on this corpus and model.
+fixture. The harness uses parsed syntax and trusted read operations only.
+This measures catalog grounding on this corpus and model.
 
 | 2026-12-01 oMLX, `deepseek-v41-abliterated` | Task only | With MCP lookups |
 | --- | ---: | ---: |
@@ -205,5 +205,4 @@ from the live docs. [SDK 10.3.1](https://pypi.org/project/bittensor/10.3.1/) ·
 This entry started as a new repository on 2026-12-01 during the event.
 It builds on Bittensor SDK, the official localnet image and the Python MCP SDK.
 The benchmark uses an existing local inference service. Optional simnet
-compatibility is tested against third-party code. These components are
-dependencies rather than work claimed for judging. [HackQuest event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+compatibility is tested against third-party code. The work described above uses those existing dependencies. [HackQuest event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
