@@ -17,6 +17,8 @@ from .cases import CASES, Case
 from .catalog import SDK
 from .localnet import Localnet
 
+SCORER_VERSION = 2
+
 PROMPT = (
     "Target the Bittensor Python SDK exactly at 11.3.7. "
     "Return one synchronous Python expression only. Use the names in the question "
@@ -160,7 +162,7 @@ async def run(model: str, base_url: str, *, limit=28, concurrency=2, timeout=120
             "localnet_cases": sum(row["localnet_contract_pass"] is not None for row in arm),
         }
     corpus = json.dumps([(case.id, case.question, case.answers) for case in cases], sort_keys=True)
-    return {"sdk_version": SDK, "model": model, "temperature": 0, "max_tokens": max_tokens,
+    return {"sdk_version": SDK, "scorer_version": SCORER_VERSION, "model": model, "temperature": 0, "max_tokens": max_tokens,
             "corpus_sha256": hashlib.sha256(corpus.encode()).hexdigest(),
             "seconds": round(time.monotonic() - started, 1), "live_checks": verified,
             "summary": summary, "rows": rows}

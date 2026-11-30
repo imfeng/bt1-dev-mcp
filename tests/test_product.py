@@ -76,6 +76,13 @@ def test_benchmark_ast_contract():
     assert not grade(case, "(__import__('os').system('false'), 0)")["contract_pass"]
 
 
+def test_root_register_default_hotkey_equivalents():
+    case = next(case for case in CASES if case.id == "root_register")
+    assert grade(case, "bt.RootRegister(hotkey_ss58=wallet.hotkey.ss58_address)")["contract_pass"]
+    assert grade(case, "bt.RootRegister(hotkey_ss58=None)")["contract_pass"]
+    assert not grade(case, "bt.RootRegister(hotkey_ss58=wallet.coldkey.ss58_address)")["contract_pass"]
+
+
 def test_require_reset_confirmation(tmp_path):
     with pytest.raises(ValueError, match="explicit"):
         Localnet(tmp_path).reset()

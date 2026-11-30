@@ -45,6 +45,16 @@ imports the target project. Its catalog loads operation schemas and intent
 signatures from the installed wheel. For example, the pinned Python executor
 uses `shielded=`, and `SetWeights` takes separate UID and weight lists.
 
+For code scanning, run from the repository root:
+
+```sh
+bt11 scan . --format sarif > bt11.sarif
+```
+
+SARIF includes repository-relative paths, line locations and migration guidance.
+Add `--check` when findings or incomplete coverage should fail the check.
+[GitHub SARIF reference](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support)
+
 ## Connect an editor
 
 **Codex**
@@ -90,6 +100,18 @@ writes require `BT11_WORKSPACE`. Docker mutations over MCP additionally require
 CLI for long Docker operations if your MCP client has a shorter timeout.
 
 ## Demo on a disposable localnet
+
+Watch the [2:45 demo](demo/bt1-demo.mp4), or reproduce the migration fixture,
+worker scoring and transaction preview in one run after installation.
+
+```sh
+python demo/walkthrough.py verify
+```
+
+The walkthrough creates and cleans up its own disposable chain. It scans
+the paired [v10 example](examples/legacy_subnet.py) and
+[v11 example](examples/migrated_subnet.py), then calls the migrated
+validator against the localnet. These commands show the individual steps.
 
 ```sh
 bt11 localnet up
@@ -181,14 +203,15 @@ This measures catalog grounding on this corpus and model.
 | 2026-12-01 oMLX, `deepseek-v41-abliterated` | Task only | With MCP lookups |
 | --- | ---: | ---: |
 | Compiles as a Python expression | 24/28 | 28/28 |
-| Meets the pinned API contract | 1/28 | 26/28 |
+| Meets the pinned API contract | 1/28 | 27/28 |
 | Meets a contract backed by a live localnet read | 0/9 | 9/9 |
 | Request errors | 0 | 0 |
 
-The transcript carries the corpus hash, parameters, per-case responses and scores.
-A correct expression outside the accepted forms may score as a miss. In this
-run the rubric marked a RootRegister expression wrong for spelling out the
-wallet default hotkey. Review per-case answers before comparing runs. [Run artifact](evidence/omlx-2026-12-01.json)
+The transcript carries the corpus hash, rubric version, parameters, answers
+and scores. Rubric v2 accepts both implicit and explicit references to the
+wallet’s default root-registration hotkey. AST equivalence remains limited
+to vetted forms. [Rubric v2 run](evidence/omlx-rubric-v2.json) ·
+[Original run](evidence/omlx-2026-12-01.json)
 
 ## Sources and disclosure
 

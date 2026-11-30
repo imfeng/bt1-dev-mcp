@@ -3,10 +3,12 @@ import argparse
 import asyncio
 import json
 import os
+from pathlib import Path
 
 from . import benchmark
 from .catalog import lookup_migration_rule, lookup_v11_api
 from .localnet import Localnet
+from .sarif import export_sarif
 from .scanner import scan_legacy_bt
 from .scaffold import generate_v11_scaffold
 
@@ -16,6 +18,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     scan = commands.add_parser("scan", help="Scan a Python or shell project for migration findings")
     scan.add_argument("path")
+    scan.add_argument("--format", choices=("json", "sarif"), default="json")
     scan.add_argument("--check", action="store_true", help="Fail on findings or incomplete scans")
     for name in ("lookup", "rule"):
         lookup = commands.add_parser(name)
@@ -49,7 +52,16 @@ def main():
     try:
         if args.command == "scan":
             result = scan_legacy_bt(args.path)
-            print(json.dumps(result, indent=2))
+            if args.format == "sarif":
+                path = Path(args.path).expanduser().resolve(strict=True)
+                base = path.parent if path.is_file() else path
+                prefix = ""
+                if base.is_relative_to(Path.cwd()) and base != Path.cwd():
+                    prefix = base.relative_to(Path.cwd()).as_posix() + "/"
+                output = export_sarif(result, prefix)
+            else:
+                output = result
+            print(json.dumps(output, indent=2))
             if args.check:
                 return 2 if result["errors"] or result["truncated"] else int(bool(result["findings"]))
             return 0
