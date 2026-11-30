@@ -1,0 +1,3 @@
+include STATUS.md SUBMISSION.md
+include examples/legacy_subnet.py
+include evidence/omlx-2026-12-01.json

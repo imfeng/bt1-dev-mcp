@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bt11-dev-mcp"
+version = "0.1.0"
+description = "Local Bittensor SDK migration and subnet development tools"
+requires-python = ">=3.11,<3.15"
+dependencies = ["bittensor==11.3.7", "mcp==1.30.0", "httpx>=0.28,<1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+bt11 = "bt11_dev_mcp.cli:main"
+bt11-dev-mcp = "bt11_dev_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["localnet: requires a working Docker daemon and official image"]

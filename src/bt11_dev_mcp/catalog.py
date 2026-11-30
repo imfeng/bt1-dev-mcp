@@ -1,0 +1,132 @@
+"""Offline catalog backed by the installed, pinned SDK."""
+import inspect
+from functools import cache
+from importlib.metadata import version
+
+import bittensor as bt
+from bittensor.executor import Executor
+
+SDK = "11.3.7"
+MIGRATION = "https://www.bittensor.com/docs/migration"
+PYPI = f"https://pypi.org/project/bittensor/{SDK}/"
+
+# Kind, legacy spelling, new SDK operation, replacement guidance.
+_RULES = [
+    ("symbol", "AsyncSubtensor", "Subtensor", "Use async with bt.Subtensor(network) as client."),
+    ("symbol", "MockSubtensor", "Subtensor", "Use a local node or inject a compatible substrate into bt.Subtensor."),
+    ("symbol", "get_async_subtensor", "Subtensor", "Use async with bt.Subtensor(network) as client."),
+    ("symbol", "Metagraph", "metagraph", "Fetch through client.subnets.metagraph(netuid=...)."),
+    ("symbol", "Config", None, "Own script configuration with a parser and pass explicit constructor arguments."),
+    ("symbol", "Axon", "ServeAxon", "Implement neuron transport in your app. Use ServeAxon for chain advertisement."),
+    ("symbol", "Dendrite", None, "Implement or migrate neuron transport separately from chain registration."),
+    ("symbol", "Synapse", None, "Define the application request and response schema in your transport layer."),
+    ("symbol", "logging", None, "Use standard library logging.getLogger('bittensor')."),
+    ("symbol", "NeuronInfo", "neurons", "Use typed neuron reads or metagraph neuron records."),
+    ("constructor", "config", "Subtensor", "Pass network explicitly and move script config outside the SDK."),
+    ("constructor", "mock", "Subtensor", "Use localnet or the supported substrate injection point."),
+    ("read", "get_balance", "balance", "client.balances.get(address)"),
+    ("read", "get_balances", "balances", "client.balances.get_many(addresses)"),
+    ("read", "get_existential_deposit", "existential_deposit", "client.balances.existential_deposit()"),
+    ("read", "get_stake", "stake", "client.staking.get(coldkey_ss58, hotkey_ss58, netuid)"),
+    ("read", "get_stake_info_for_coldkey", "stake_for_coldkey", "client.staking.stake_for_coldkey(coldkey_ss58=...)"),
+    ("read", "get_stake_info_for_coldkeys", "stake_for_coldkeys", "client.staking.stake_for_coldkeys(coldkey_ss58s=...)"),
+    ("read", "all_subnets", "subnets", "client.subnets.all()"),
+    ("read", "get_all_subnets_info", "subnets", "client.subnets.all()"),
+    ("read", "get_subnet_info", "subnet", "client.subnets.info(netuid=...)"),
+    ("read", "get_subnet_burn_cost", "subnet_registration_cost", "client.subnets.subnet_registration_cost()"),
+    ("read", "get_current_block", "Subtensor.block", "Use client.block in sync code or await client.block() in async code."),
+    ("read", "recycle", "burn", "client.subnets.burn(netuid=...)"),
+    ("read", "get_subnet_price", "alpha_price", "client.prices.alpha_price(netuid=...)"),
+    ("read", "get_subnet_prices", "alpha_prices", "client.prices.alpha_prices()"),
+    ("read", "get_subnet_hyperparameters", "subnet_hyperparameters", "client.subnets.subnet_hyperparameters(netuid=...)"),
+    ("read", "get_uid_for_hotkey_on_subnet", "uid", "client.neurons.uid(hotkey_ss58=..., netuid=...)"),
+    ("read", "metagraph", "metagraph", "Use client.subnets.metagraph(netuid=...) for typed per-neuron records. client.read returns a wire-shaped dictionary."),
+    ("read", "neurons_lite", "neurons", "client.read('neurons', netuid=..., lite=True)"),
+    ("read", "get_delegate_take", "delegate_take", "client.read('delegate_take', hotkey_ss58=...)"),
+    ("read", "weights", "weights", "client.weights.weights(netuid=...). Values are normalized proportions."),
+    ("read", "bonds", "bonds", "client.weights.bonds(netuid=...). Values are normalized proportions."),
+    ("write", "transfer", "Transfer", "Plan and execute bt.Transfer(dest_ss58=..., amount_tao=...)."),
+    ("write", "add_stake", "AddStake", "Plan and execute bt.AddStake(netuid=..., hotkey_ss58=..., amount_tao=...). For limit orders use AddStakeLimit."),
+    ("write", "unstake", "RemoveStake", "Plan and execute bt.RemoveStake(netuid=..., hotkey_ss58=..., amount_alpha=...)."),
+    ("write", "move_stake", "MoveStake", "Plan and execute bt.MoveStake(...)."),
+    ("write", "swap_stake", "SwapStake", "Plan and execute bt.SwapStake(...)."),
+    ("write", "transfer_stake", "TransferStake", "Plan and execute bt.TransferStake(...)."),
+    ("write", "unstake_all", "UnstakeAll", "Plan and execute bt.UnstakeAll(hotkey_ss58=...)."),
+    ("write", "set_auto_stake", "SetAutoStake", "Plan and execute bt.SetAutoStake(netuid=..., hotkey_ss58=...)."),
+    ("write", "register", "BurnedRegister", "Use BurnedRegister for paid registration and review PowRegister for intentional proof-of-work."),
+    ("write", "burned_register", "BurnedRegister", "Plan and execute bt.BurnedRegister(netuid=...)."),
+    ("write", "register_subnet", "RegisterSubnet", "Plan and execute bt.RegisterSubnet(); get the assigned netuid from result.data."),
+    ("write", "root_register", "RootRegister", "Plan and execute bt.RootRegister()."),
+    ("write", "start_call", "StartCall", "Plan and execute bt.StartCall(netuid=...)."),
+    ("write", "serve_axon", "ServeAxon", "Plan and execute bt.ServeAxon(netuid=..., ip=..., port=...)."),
+    ("write", "set_weights", "SetWeights", "Use separate uids and weights lists in 11.3.7. Check version_key and let the intent select plain vs timelocked submission."),
+    ("write", "commit_weights", "CommitWeightHash", "For legacy salt commits use CommitWeightHash. Review protocol before migrating to CommitWeights."),
+    ("write", "reveal_weights", "RevealWeights", "Use RevealWeights for legacy salt commits. Timelocked commits follow their own reveal flow."),
+    ("write", "set_delegate_take", "SetTake", "Plan and execute bt.SetTake(take=...). Float means a fraction, integer means raw u16."),
+    ("write", "set_children", "SetChildren", "Plan and execute bt.SetChildren(netuid=..., children=...). Float shares are 0–1."),
+    ("shield", "mev_protection", "Subtensor.execute", "Review the pinned executor's shielded keyword and per-intent behavior. Preserve explicit shielding where required."),
+    ("shield", "mev_shield", "Subtensor.execute", "Use the pinned executor's shielded keyword in Python. Review requirements before changing behavior."),
+    ("write", "mev_submit_encrypted", "Subtensor.submit_shielded", "Use client.submit_shielded(intent, wallet) for explicit shielding."),
+    ("cli", "--wallet.name", None, "Use --wallet or -w."),
+    ("cli", "--wallet.hotkey", None, "Use --wallet-hotkey or -H."),
+    ("cli", "--wallet.path", None, "Use --wallet-path."),
+    ("cli", "--subtensor.network", None, "Use --network or -n."),
+    ("cli", "--subtensor.chain_endpoint", None, "Pass the websocket URL as --network."),
+    ("cli", "--no-prompt", None, "Use --yes or -y."),
+    ("cli", "--json-output", None, "Use --json."),
+    ("cli", "--mev-protection", None, "Use --mev-shield. Review the intent's shielding requirements."),
+    ("cli", "--no-mev-protection", None, "Review safety before opting out. The new CLI flag is --no-mev-shield."),
+]
+
+RULES = {
+    (kind, name): {
+        "id": f"{kind}:{name}", "legacy": name, "operation": operation,
+        "guidance": guidance, "source": MIGRATION, "sdk_version": SDK,
+    }
+    for kind, name, operation, guidance in _RULES
+}
+
+
+def lookup_migration_rule(query: str) -> list[dict]:
+    """Find exact rule IDs or case-insensitive substrings."""
+    needle = query.strip().casefold()
+    exact = [rule.copy() for rule in RULES.values() if rule["id"].casefold() == needle]
+    return exact or [rule.copy() for rule in RULES.values() if needle in rule["id"].casefold()]
+
+
+@cache
+def _catalog() -> dict[str, dict]:
+    if version("bittensor") != SDK:
+        raise RuntimeError(f"Install bittensor=={SDK} to use this catalog.")
+    entries = {}
+    for read in bt.reads.list_reads():
+        entries[read["name"]] = {**read, "kind": "read", "python": f"client.read('{read['name']}', ...)"}
+    for intent in bt.intents.list_tools():
+        cls = bt.intents.REGISTRY[intent["name"]]
+        entries[cls.__name__] = {
+            **intent, "kind": "intent", "python": f"bt.{cls.__name__}{inspect.signature(cls)}",
+        }
+    for name, target in {
+        "Subtensor": bt.Subtensor, "Subtensor.block": bt.client.Client.block,
+        "Subtensor.plan": Executor.plan, "Subtensor.execute": Executor.execute,
+        "Subtensor.submit_shielded": Executor.submit_shielded, "Policy": bt.Policy,
+    }.items():
+        entries[name] = {
+            "name": name, "kind": "client", "python": f"{name}{inspect.signature(target)}",
+            "summary": (inspect.getdoc(target) or "").split("\n\n")[0],
+            "docs_url": PYPI,
+        }
+    return entries
+
+
+def lookup_v11_api(query: str, limit: int = 8) -> dict:
+    """Return installed wheel signatures, schemas and official documentation."""
+    if not 1 <= limit <= 30:
+        raise ValueError("limit must be between 1 and 30")
+    needle = query.strip().replace("-", "_").casefold()
+    entries = _catalog()
+    exact = [value for key, value in entries.items()
+             if needle and needle in {key.casefold(), value["name"].casefold()}]
+    matches = exact or [value for key, value in entries.items()
+                        if needle in key.casefold() or needle in value["name"].casefold()]
+    return {"sdk_version": SDK, "total": len(matches), "matches": matches[:limit]}
