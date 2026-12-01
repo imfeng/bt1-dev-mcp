@@ -103,7 +103,7 @@ CLI for long Docker operations if your MCP client has a shorter timeout.
 
 ## Demo on a disposable localnet
 
-Watch the [2:45 demo](demo/bt1-demo.mp4), or reproduce the migration fixture,
+Watch the [2:45 demo](https://github.com/imfeng/bt1-dev-mcp/releases/download/v0.1.0/bt1-demo.mp4) ([repository copy](demo/bt1-demo.mp4)), or reproduce the migration fixture,
 worker scoring and transaction preview in one run after installation.
 
 ```sh

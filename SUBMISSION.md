@@ -2,8 +2,8 @@
 
 - **Project** bt11-dev-mcp
 - **Track** Track 2 · Developer Tools & Infrastructure
-- **Public repository** Pending owner publication
-- **Demo video** Recorded [locally](demo/bt1-demo.mp4), upload pending
+- **Public repository** [imfeng/bt1-dev-mcp](https://github.com/imfeng/bt1-dev-mcp)
+- **Demo video** [Download the walkthrough](https://github.com/imfeng/bt1-dev-mcp/releases/download/v0.1.0/bt1-demo.mp4) · [Repository copy](demo/bt1-demo.mp4)
 - **Deadline** 2027-01-12 at 23:59 UTC+8. [Official event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
 
 ## Project overview
