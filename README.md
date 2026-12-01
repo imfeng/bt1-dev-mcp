@@ -1,5 +1,7 @@
 # bt11-dev-mcp
 
+Built for **Bittensor Global Hackathon, Track 2**.
+
 A local migration and testing toolkit for Bittensor subnet developers moving
 from SDK v9/v10 to **11.3.7**. Find legacy calls, look up pinned replacements
 inside an editor, and validate a working subnet fixture against an official
@@ -229,3 +231,7 @@ This entry started as a new repository on 2026-12-01 during the event.
 It builds on Bittensor SDK, the official localnet image and the Python MCP SDK.
 The benchmark uses an existing local inference service. Optional simnet
 compatibility is tested against third-party code. The work described above uses those existing dependencies. [HackQuest event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+
+## License
+
+[MIT License](LICENSE) © 2026 Abner Huang.
