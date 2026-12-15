@@ -56,7 +56,7 @@ Next  bt11 scan --check -- .
 
 @pytest.mark.parametrize("args", ["", "scan", "lookup", "rule", "scaffold", "benchmark",
                                   "localnet", "localnet up", "localnet seed",
-                                  "localnet inspect", "localnet reset"])
+                                  "localnet inspect", "localnet weights", "localnet reset"])
 def test_help(monkeypatch, capsys, args):
     monkeypatch.setattr(sys, "argv", ["bt11", *args.split(), "--help"])
     with pytest.raises(SystemExit) as exc:

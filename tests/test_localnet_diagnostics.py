@@ -45,3 +45,28 @@ def test_missing_localnet_image(tmp_path, monkeypatch, pull_exit):
     else:
         chain.ensure_image()
     assert calls == [("image", "inspect", IMAGE), ("pull", IMAGE)]
+
+
+def test_uncertain_submission_requires_reset(tmp_path, monkeypatch):
+    chain = Localnet(tmp_path)
+    monkeypatch.setattr(chain, "require_local_docker", lambda: None)
+    monkeypatch.setattr(chain, "ready_container", lambda: {"Id": "fixture"})
+    state = tmp_path / "fixture"
+    state.mkdir()
+    with pytest.raises(LocalnetError, match="Seed"):
+        asyncio.run(chain.weights(confirm=True))
+    (state / "receipt.json").write_text("{}")
+    (state / "submitting-weights").touch()
+    with pytest.raises(LocalnetError, match="may have been submitted"):
+        asyncio.run(chain.weights(confirm=True))
+
+
+def test_weights_reject_foreign_receipt(tmp_path, monkeypatch):
+    chain = Localnet(tmp_path)
+    monkeypatch.setattr(chain, "require_local_docker", lambda: None)
+    monkeypatch.setattr(chain, "ready_container", lambda: {"Id": "fixture"})
+    state = tmp_path / "fixture"
+    state.mkdir()
+    (state / "receipt.json").write_text('{"endpoint":"wrong"}')
+    with pytest.raises(LocalnetError, match="does not belong"):
+        asyncio.run(chain.weights(confirm=True))

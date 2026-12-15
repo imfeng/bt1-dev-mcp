@@ -92,6 +92,8 @@ def test_root_register_default_hotkey_equivalents():
 def test_require_reset_confirmation(tmp_path):
     with pytest.raises(ValueError, match="explicit"):
         Localnet(tmp_path).reset()
+    with pytest.raises(ValueError, match="explicit"):
+        asyncio.run(Localnet(tmp_path).weights())
 
 
 @pytest.mark.localnet
@@ -104,6 +106,8 @@ def test_real_localnet_and_generated_subnet(tmp_path):
         assert asyncio.run(chain.up())["fast_blocks"] is True
         seeded = asyncio.run(chain.seed())
         assert asyncio.run(chain.seed()) == seeded
+        assert seeded["roles"]["validator"]["validator_permit"]
+        assert seeded["roles"]["validator"]["stake_rao"] > 0
         assert all(asyncio.run(live_checks(chain)).values())
         graph = asyncio.run(chain.metagraph(seeded["netuid"]))
         assert {row["uid"] for row in graph["neurons"]} == {0, 1, 2}
@@ -133,6 +137,13 @@ def test_real_localnet_and_generated_subnet(tmp_path):
                 assert "set_weights" in intent.stdout
             finally:
                 process.terminate()
+        proof = asyncio.run(chain.weights(confirm=True))
+        assert proof["sent"] == proof["read_back"] == {str(miner["uid"]): 1.0}
+        assert proof["validator_uid"] == seeded["roles"]["validator"]["uid"]
+        assert proof["finalized_block"] > 0 and proof["extrinsic_id"]
+        assert asyncio.run(chain.weights(confirm=True)) == proof
+        steps = next(chain.directory.glob("*/steps.jsonl")).read_text().splitlines()
+        assert [json.loads(s)["step"] for s in steps].count("set weights") == 1
     finally:
         chain.reset(confirm=True)
 

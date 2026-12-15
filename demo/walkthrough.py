@@ -81,10 +81,13 @@ async def exercise(chain, project, network, scoring):
     log(network, "$ bt11 localnet up")
     ready = await chain.up()
     log(network, f"  {IMAGE}\n  RPC ready / fast blocks: {ready['fast_blocks']}\n")
+    log(network, "  image " + ready["image_id"])
     log(network, "$ bt11 localnet seed")
     seed = await chain.seed()
     uid = seed["netuid"]
     log(network, f"  subnet {uid} activated")
+    validator_role = seed["roles"]["validator"]
+    log(network, f"  validator stake (rao) {validator_role['stake_rao']} / permit {validator_role['validator_permit']}")
     for role, row in seed["roles"].items():
         log(network, f"  registered {role:<9} UID {row['uid']}")
     log(network, f"\n$ bt11 localnet inspect {uid}")
@@ -142,6 +145,10 @@ async def exercise(chain, project, network, scoring):
     finally:
         validator.sub.close()
     log(scoring, "  Migrated v10 example also passed metagraph and preview checks")
+    log(scoring, "\n$ bt11 localnet weights --yes")
+    proof = await chain.weights(confirm=True)
+    assert proof["sent"] == proof["read_back"] == {str(miner["uid"]): 1.0}
+    log(scoring, "  " + json.dumps(proof, sort_keys=True))
     log(scoring, "\n$ python -m pytest -q")
     log(scoring, "  " + command(["-m", "pytest", "-q"], project).splitlines()[-1])
 

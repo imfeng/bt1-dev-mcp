@@ -37,6 +37,9 @@ def main():
     seed.add_argument("--timeout", type=int, help="Override the block-mode seed timeout in seconds")
     inspect = actions.add_parser("inspect", help="Show registered neurons and permits")
     inspect.add_argument("netuid", type=int, help="Subnet number from seed")
+    weights = actions.add_parser("weights", help="Submit and verify one local validator row")
+    weights.add_argument("--yes", action="store_true", help="Sign with the seeded local validator")
+    weights.add_argument("--timeout", default=180, type=int, help="Wait for planning and final read-back in seconds")
     reset = actions.add_parser("reset", help="Discard the managed node and network")
     reset.add_argument("--yes", action="store_true", help="Confirm deletion of the local chain")
     bench = commands.add_parser("benchmark", help="Compare paired expression tasks on a model endpoint")
@@ -79,6 +82,8 @@ def main():
                 result = asyncio.run(chain.up(args.real_blocks))
             elif args.action == "seed":
                 result = asyncio.run(chain.seed(args.timeout))
+            elif args.action == "weights":
+                result = asyncio.run(chain.weights(args.yes, args.timeout))
             elif args.action == "inspect":
                 result = asyncio.run(chain.metagraph(args.netuid))
             else:

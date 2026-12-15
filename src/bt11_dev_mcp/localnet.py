@@ -195,21 +195,22 @@ class Localnet:
             temp.replace(receipt)
             return result
 
+    @staticmethod
+    def _record(state, step, result):
+        with (state / "steps.jsonl").open("a", encoding="utf-8") as log:
+            log.write(json.dumps({"step": step, "success": result.success,
+                                  "extrinsic_id": result.extrinsic_id,
+                                  "outcome_unknown": bool(result.data.get("submission_outcome_unknown"))}) + "\n")
+        return result.raise_for_failure()
+
     async def _seed_chain(self, client, state: Path) -> dict:
         # Near genesis, RPC can already respond while the first signing eras
         # and finalized chain are still settling.
         while await client.finalized_block() < 2:
             await asyncio.sleep(0.5)
 
-        def record(step, result):
-            with (state / "steps.jsonl").open("a", encoding="utf-8") as log:
-                log.write(json.dumps({"step": step, "success": result.success,
-                                      "extrinsic_id": result.extrinsic_id,
-                                      "outcome_unknown": bool(result.data.get("submission_outcome_unknown"))}) + "\n")
-            return result.raise_for_failure()
-
         async def send(step, intent, signer, **options):
-            return record(step, await client.execute(intent, signer, **options))
+            return self._record(state, step, await client.execute(intent, signer, **options))
 
         alice = Keypair.create_from_uri("//Alice")
         cost = await client.read("subnet_registration_cost")
@@ -255,19 +256,115 @@ class Localnet:
                     call, address=key.ss58_address, crypto_type=key.crypto_type,
                 )
                 result = await client.submit_signature(unsigned, key.sign(unsigned.payload))
-                record(f"register {role} (capped dev burn)", result)
+                self._record(state, f"register {role} (capped dev burn)", result)
             else:
                 await send(f"register {role}", bt.BurnedRegister(netuid=netuid, max_burn_tao=cap), wallet)
-        graph = await client.subnets.metagraph(netuid=netuid, commitments=False)
+        validator = wallets["validator"]
+        address = validator.hotkey.ss58_address
+        # This is a capped-size stake from a disposable wallet on our own node.
+        # The local fixture uses direct inclusion, keeping SDK slippage protection.
+        await send("stake validator", bt.AddStake(netuid=netuid, hotkey_ss58=address,
+                                                   amount_tao=3.0), validator, shielded=False)
+        while True:
+            graph = await client.subnets.metagraph(netuid=netuid, commitments=False)
+            registered = graph.by_hotkey(address)
+            if registered and registered.total_stake.rao > 0 and registered.validator_permit:
+                break
+            await asyncio.sleep(1)
         roles = {}
         for role, wallet in wallets.items():
             hotkey = wallet.hotkey.ss58_address
             neuron = graph.by_hotkey(hotkey)
             if neuron is None:
                 raise LocalnetError(f"{role} was not found in netuid {netuid}.")
-            roles[role] = {"hotkey": hotkey, "uid": neuron.uid}
+            roles[role] = {"hotkey": hotkey, "uid": neuron.uid,
+                           "stake_rao": neuron.total_stake.rao, "validator_permit": neuron.validator_permit}
         return {"netuid": netuid, "endpoint": self.endpoint, "roles": roles,
                 "wallet_path": str(state / "wallets"), "wallet_hotkey": "default"}
+
+    async def weights(self, confirm: bool = False, timeout: int = 180) -> dict:
+        """Submit a single validator-to-miner row on our disposable node and verify finality."""
+        if confirm is not True:
+            raise ValueError("Pass explicit confirmation to sign local weights.")
+        if not 5 <= timeout <= 1800:
+            raise ValueError("timeout must be between 5 and 1800 seconds")
+        with self.locked():
+            container = self.ready_container()
+            state = self.directory / container["Id"]
+            if not (state / "receipt.json").is_file():
+                raise LocalnetError("Seed this fixture first.")
+            receipt = state / "weights.json"
+            if receipt.is_file():
+                return json.loads(receipt.read_text())
+            marker = state / "submitting-weights"
+            if marker.exists():
+                raise LocalnetError("Weights may have been submitted. Inspect steps.jsonl or reset the fixture.")
+            seed = json.loads((state / "receipt.json").read_text())
+            if seed.get("endpoint") != self.endpoint or seed.get("wallet_path") != str(state / "wallets"):
+                raise LocalnetError("Seed does not belong to this fixture.")
+            try:
+                async with asyncio.timeout(timeout):
+                    async with bt.Subtensor(self.endpoint) as client:
+                        proof = await self._write_weights(client, seed, state, marker)
+            except TimeoutError as error:
+                stage = "waiting for final read-back or inclusion" if marker.exists() else "waiting for the rate limit"
+                raise LocalnetError(f"Timed out {stage}. Inspect steps.jsonl before resetting.") from error
+            except bt.ChainError as error:
+                raise LocalnetError(f"Local weights failed ({error.code}). Inspect steps.jsonl.") from error
+            temp = receipt.with_suffix(".tmp")
+            temp.write_text(json.dumps(proof, indent=2))
+            temp.replace(receipt)
+            return proof
+
+    async def _write_weights(self, client, seed, state, marker):
+        netuid = seed["netuid"]
+        validator, miner = seed["roles"]["validator"], seed["roles"]["miner"]
+        wallet = Wallet(name="validator", hotkey="default", path=str(state / "wallets"))
+        if wallet.hotkey.ss58_address != validator["hotkey"]:
+            raise LocalnetError("Validator does not match this fixture.")
+        sent = {miner["uid"]: 1.0}
+        intent = bt.SetWeights(netuid=netuid, weights=sent.copy())
+        # Only a read-only plan may be retried. Execute at most once per fixture.
+        while True:
+            try:
+                await client.plan(intent, wallet)
+                break
+            except bt.ChainError as error:
+                if error.code != bt.ErrorCode.RATE_LIMITED:
+                    raise
+                await asyncio.sleep(2)
+        graph = await client.subnets.metagraph(netuid=netuid, commitments=False)
+        for role in (validator, miner):
+            neuron = graph.by_hotkey(role["hotkey"])
+            if neuron is None or neuron.uid != role["uid"]:
+                raise LocalnetError("Seeded role changed. Reset the fixture.")
+        if not graph.by_hotkey(validator["hotkey"]).validator_permit:
+            raise LocalnetError("Validator lacks a permit. Inspect the fixture.")
+        if (await client.weights.weights(netuid)).get(validator["uid"]):
+            raise LocalnetError("Expected an empty validator row before the demo.")
+        reveal = await client.read("commit_reveal_enabled", netuid=netuid)
+        if self.ready_container()["Id"] != state.name:
+            raise LocalnetError("Managed fixture changed before weights submission.")
+        marker.touch(mode=0o600, exist_ok=False)
+        result = await client.execute(intent, wallet)
+        self._record(state, "set weights", result)
+        while True:
+            block = await client.finalized_block()
+            rows = await client.weights.weights(netuid, block=block)
+            received = rows.get(validator["uid"])
+            if received:
+                if received != sent:
+                    raise LocalnetError("Finalized validator row differs from the submitted weights.")
+                with (state / "steps.jsonl").open("a", encoding="utf-8") as log:
+                    log.write(json.dumps({"step": "verify weights", "success": True,
+                                          "finalized_block": block}) + "\n")
+                # JSON keys are strings, including in a replay of the saved receipt.
+                return {"netuid": netuid, "validator_uid": validator["uid"], "validator_permit": True,
+                        "commit_reveal": reveal, "reveal_round": result.data.get("reveal_round"),
+                        "extrinsic_id": result.extrinsic_id, "finalized_block": block,
+                        "sent": {str(k): v for k, v in sent.items()},
+                        "read_back": {str(k): v for k, v in received.items()}}
+            await asyncio.sleep(1)
 
     async def metagraph(self, netuid: int) -> dict:
         if type(netuid) is not int or not 0 <= netuid <= 65535:
