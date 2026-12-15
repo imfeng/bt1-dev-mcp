@@ -1,3 +1,5 @@
 include STATUS.md SUBMISSION.md
 include examples/legacy_subnet.py examples/migrated_subnet.py
 include evidence/omlx-2026-12-01.json evidence/omlx-rubric-v2.json
+include docs/development.md
+include evidence/omlx-2026-12-16-sdk-11.3.12.json evidence/verification-2026-12-16.json

@@ -21,7 +21,7 @@ from bt11_dev_mcp.scanner import scan_legacy_bt
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / ".cache" / "demo"
-EVIDENCE = ROOT / "evidence" / "omlx-rubric-v2.json"
+EVIDENCE = ROOT / "evidence" / "omlx-2026-12-16-sdk-11.3.12.json"
 
 
 def heading(title, number):
@@ -165,7 +165,7 @@ def show_benchmark():
     heading("Paired local-model benchmark", 5)
     data = json.loads(EVIDENCE.read_text())
     print(f"{data['model']}   /   {data['sdk_version']}   /   rubric v{data['scorer_version']}")
-    print("Same model and 28 versioned tasks per arm")
+    print(f"Same model and {data['summary']['baseline']['cases']} versioned tasks per arm")
     print()
     print(f"{'Measure':<34}{'Task only':>12}{'MCP lookups':>15}")
     for label, key, total in (
@@ -177,7 +177,7 @@ def show_benchmark():
         print(f"{label:<34}{columns[0]:>12}{columns[1]:>15}")
     print()
     print("Try it from this checkout:")
-    print("  uvx --from . bt11 scan examples/legacy_subnet.py")
+    print("  uvx --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 scan examples/legacy_subnet.py")
     print("  python demo/walkthrough.py verify")
     print(f"\nEvidence: {EVIDENCE.relative_to(ROOT)}")
 
