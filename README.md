@@ -18,6 +18,29 @@ flowchart LR
     AgentTools --> Model["OpenAI-compatible backend"]
 ```
 
+## Public project regression results
+
+We hand-labelled direct legacy Subtensor read and write calls in Python,
+including example and mock clients. The scanner now finds the archived
+template's inherited `serve_axon` and `set_weights` calls. Counts are
+**TP / FP / FN**. Recall includes low-confidence review items.
+
+| Project | Pinned commit | Before | Now | Recall before → now | Precision before → now |
+| --- | --- | ---: | ---: | ---: | ---: |
+| RaoFoundation/bittensor-subnet-template | `539b77c30d60dea236ab1c48a3bde7f495caf516` | 1 / 0 / 18 | 19 / 0 / 0 | 5.3% → 100% | 100% → 100% |
+| macrocosm-os/data-universe | `45adf5a142a19194b30f438f26bb050812911a3e` | 9 / 0 / 14 | 23 / 0 / 0 | 39.1% → 100% | 100% → 100% |
+| taoshidev/proprietary-trading-network | `95b0c0f22bf7e8e94d3e02c23e5cb2d577dd4aab` | 5 / 0 / 3 | 8 / 0 / 0 | 62.5% → 100% | 100% → 100% |
+| opentensor/subnet-template | `65002ae62164b3577ff81da4c23dede3358d5965` | 3 / 0 / 3 | 6 / 0 / 0 | 50.0% → 100% | 100% → 100% |
+| omegalabsinc/omegalabs-bittensor-subnet | `b944654004fecf8a281ffef44027175d29d12847` | 5 / 0 / 18 | 23 / 0 / 0 | 21.7% → 100% | 100% → 100% |
+| Total | — | 23 / 0 / 56 | 79 / 0 / 0 | 29.1% → 100% | 100% → 100% |
+
+[Run and missed sites](evidence/phase-a-corpus.json) · [Labels](tests/corpus.json) ·
+[Reproduction](tests/test_corpus.py). The same labels were used for both
+revisions. Of 79 matches, 12 depend on name inference. High confidence alone
+covers 67/79. This is a development regression set with shared template code,
+not an independent estimate of accuracy. It excludes non-method rules,
+substrate calls and wrapper APIs. No third-party code is bundled.
+
 ## Quickstart
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git available,

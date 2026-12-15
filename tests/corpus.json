@@ -1,0 +1,58 @@
+{
+  "RaoFoundation/bittensor-subnet-template": {
+    "sha": "539b77c30d60dea236ab1c48a3bde7f495caf516",
+    "sites": {
+      "docs/stream_tutorial/miner.py": "46:metagraph 146:is_hotkey_registered 170:get_current_block 181:get_current_block 188:get_current_block 195:get_current_block 197:metagraph",
+      "template/base/neuron.py": "93:metagraph 137:is_hotkey_registered",
+      "template/base/utils/weight_utils.py": "160:metagraph 169:min_allowed_weights 170:max_weight_limit",
+      "template/base/validator.py": "95:serve_axon 272:set_weights",
+      "template/utils/misc.py": "112:get_current_block",
+      "tests/test_mock.py": "13:neurons 15:subnet_exists 23:is_hotkey_registered 29:is_hotkey_registered"
+    }
+  },
+  "macrocosm-os/data-universe": {
+    "sha": "45adf5a142a19194b30f438f26bb050812911a3e",
+    "sites": {
+      "common/utils.py": "268:get_current_block 352:query_subtensor",
+      "dynamic_desirability/chain_utils.py": "26:get_uid_for_hotkey_on_subnet 31:get_commitment 92:set_commitment",
+      "dynamic_desirability/desirability_retrieval.py": "298:get_uid_for_hotkey_on_subnet 302:get_commitment 318:metagraph 326:get_uid_for_hotkey_on_subnet 327:get_commitment",
+      "dynamic_desirability/desirability_uploader.py": "111:get_uid_for_hotkey_on_subnet 121:set_commitment 122:get_commitment 133:get_uid_for_hotkey_on_subnet 145:set_commitment 146:get_commitment",
+      "neurons/miner.py": "99:metagraph 600:metagraph 928:is_hotkey_registered",
+      "neurons/validator.py": "691:set_weights 739:metagraph",
+      "vali_utils/miner_evaluator.py": "1038:get_block_hash",
+      "vali_utils/s3_utils.py": "110:get_block_hash"
+    }
+  },
+  "taoshidev/proprietary-trading-network": {
+    "sha": "95b0c0f22bf7e8e94d3e02c23e5cb2d577dd4aab",
+    "sites": {
+      "generate_default_departed_hotkeys.py": "139:metagraph",
+      "runnable/check_validator_weights.py": "70:metagraph 125:weights",
+      "shared_objects/subtensor_ops/subtensor_ops.py": "693:set_weights 1066:metagraph",
+      "tests/vali_tests/test_metagraph_updater.py": "263:metagraph",
+      "vali_objects/vali_dataclasses/ledger/emission/emissions_ledger.py": "942:get_stake 1191:get_current_block"
+    }
+  },
+  "opentensor/subnet-template": {
+    "sha": "65002ae62164b3577ff81da4c23dede3358d5965",
+    "sites": {
+      "miner.py": "83:metagraph",
+      "validator.py": "20:blocks_since_last_update 23:tempo 86:metagraph 173:blocks_since_last_update 188:set_weights"
+    }
+  },
+  "omegalabsinc/omegalabs-bittensor-subnet": {
+    "sha": "b944654004fecf8a281ffef44027175d29d12847",
+    "sites": {
+      "TEST_get_emission.py": "10:subnet",
+      "docs/stream_tutorial/miner.py": "47:metagraph 143:is_hotkey_registered 165:get_current_block 174:get_current_block 181:get_current_block 188:get_current_block 190:metagraph",
+      "omega/base/neuron.py": "89:metagraph 141:is_hotkey_registered",
+      "omega/base/validator.py": "108:serve_axon 395:set_weights",
+      "omega/utils/misc.py": "110:get_current_block",
+      "validator_api/app.py": "435:metagraph 920:get_hotkey_owner",
+      "validator_api/auto_purchase_videos.py": "91:get_stake_for_coldkey 101:unstake 198:metagraph 334:get_balance",
+      "validator_api/validator_api/cron/confirm_purchase.py": "166:get_hotkey_owner",
+      "validator_api/validator_api/database/crud/focusvideo.py": "706:subnet",
+      "validator_api/validator_api/utils/marketplace.py": "66:subnet 110:subnet"
+    }
+  }
+}

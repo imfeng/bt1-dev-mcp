@@ -1,0 +1,463 @@
+{
+  "before": "d30b2748464efcfa952027e5acbb080106db486f",
+  "after": "a03722a45316c6759e3999d0d865c64f12bd151e",
+  "source": "tests/corpus.json",
+  "unit": "Python Subtensor read/write call, matched on path + line + legacy method",
+  "projects": {
+    "RaoFoundation/bittensor-subnet-template": {
+      "sha": "539b77c30d60dea236ab1c48a3bde7f495caf516",
+      "python_files": 35,
+      "before": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 18,
+        "precision": 1.0,
+        "recall": 0.0526,
+        "missed": [
+          [
+            "docs/stream_tutorial/miner.py",
+            46,
+            "metagraph"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            146,
+            "is_hotkey_registered"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            170,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            181,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            188,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            195,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            197,
+            "metagraph"
+          ],
+          [
+            "template/base/neuron.py",
+            137,
+            "is_hotkey_registered"
+          ],
+          [
+            "template/base/utils/weight_utils.py",
+            160,
+            "metagraph"
+          ],
+          [
+            "template/base/utils/weight_utils.py",
+            169,
+            "min_allowed_weights"
+          ],
+          [
+            "template/base/utils/weight_utils.py",
+            170,
+            "max_weight_limit"
+          ],
+          [
+            "template/base/validator.py",
+            95,
+            "serve_axon"
+          ],
+          [
+            "template/base/validator.py",
+            272,
+            "set_weights"
+          ],
+          [
+            "template/utils/misc.py",
+            112,
+            "get_current_block"
+          ],
+          [
+            "tests/test_mock.py",
+            13,
+            "neurons"
+          ],
+          [
+            "tests/test_mock.py",
+            15,
+            "subnet_exists"
+          ],
+          [
+            "tests/test_mock.py",
+            23,
+            "is_hotkey_registered"
+          ],
+          [
+            "tests/test_mock.py",
+            29,
+            "is_hotkey_registered"
+          ]
+        ],
+        "unexpected": [],
+        "name_inferred_tp": 0,
+        "logging": 146,
+        "logging_files": 15,
+        "findings": 154
+      },
+      "after": {
+        "tp": 19,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "missed": [],
+        "unexpected": [],
+        "name_inferred_tp": 5,
+        "logging": 15,
+        "logging_files": 15,
+        "findings": 72
+      }
+    },
+    "macrocosm-os/data-universe": {
+      "sha": "45adf5a142a19194b30f438f26bb050812911a3e",
+      "python_files": 149,
+      "before": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 14,
+        "precision": 1.0,
+        "recall": 0.3913,
+        "missed": [
+          [
+            "common/utils.py",
+            268,
+            "get_current_block"
+          ],
+          [
+            "common/utils.py",
+            352,
+            "query_subtensor"
+          ],
+          [
+            "dynamic_desirability/chain_utils.py",
+            31,
+            "get_commitment"
+          ],
+          [
+            "dynamic_desirability/chain_utils.py",
+            92,
+            "set_commitment"
+          ],
+          [
+            "dynamic_desirability/desirability_retrieval.py",
+            302,
+            "get_commitment"
+          ],
+          [
+            "dynamic_desirability/desirability_retrieval.py",
+            327,
+            "get_commitment"
+          ],
+          [
+            "dynamic_desirability/desirability_uploader.py",
+            121,
+            "set_commitment"
+          ],
+          [
+            "dynamic_desirability/desirability_uploader.py",
+            122,
+            "get_commitment"
+          ],
+          [
+            "dynamic_desirability/desirability_uploader.py",
+            145,
+            "set_commitment"
+          ],
+          [
+            "dynamic_desirability/desirability_uploader.py",
+            146,
+            "get_commitment"
+          ],
+          [
+            "neurons/miner.py",
+            928,
+            "is_hotkey_registered"
+          ],
+          [
+            "neurons/validator.py",
+            691,
+            "set_weights"
+          ],
+          [
+            "vali_utils/miner_evaluator.py",
+            1038,
+            "get_block_hash"
+          ],
+          [
+            "vali_utils/s3_utils.py",
+            110,
+            "get_block_hash"
+          ]
+        ],
+        "unexpected": [],
+        "name_inferred_tp": 0,
+        "logging": 698,
+        "logging_files": 35,
+        "findings": 747
+      },
+      "after": {
+        "tp": 23,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "missed": [],
+        "unexpected": [],
+        "name_inferred_tp": 3,
+        "logging": 35,
+        "logging_files": 35,
+        "findings": 112
+      }
+    },
+    "taoshidev/proprietary-trading-network": {
+      "sha": "95b0c0f22bf7e8e94d3e02c23e5cb2d577dd4aab",
+      "python_files": 434,
+      "before": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.625,
+        "missed": [
+          [
+            "shared_objects/subtensor_ops/subtensor_ops.py",
+            693,
+            "set_weights"
+          ],
+          [
+            "tests/vali_tests/test_metagraph_updater.py",
+            263,
+            "metagraph"
+          ],
+          [
+            "vali_objects/vali_dataclasses/ledger/emission/emissions_ledger.py",
+            942,
+            "get_stake"
+          ]
+        ],
+        "unexpected": [],
+        "name_inferred_tp": 0,
+        "logging": 45,
+        "logging_files": 8,
+        "findings": 70
+      },
+      "after": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "missed": [],
+        "unexpected": [],
+        "name_inferred_tp": 1,
+        "logging": 8,
+        "logging_files": 8,
+        "findings": 59
+      }
+    },
+    "opentensor/subnet-template": {
+      "sha": "65002ae62164b3577ff81da4c23dede3358d5965",
+      "python_files": 3,
+      "before": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.5,
+        "missed": [
+          [
+            "validator.py",
+            20,
+            "blocks_since_last_update"
+          ],
+          [
+            "validator.py",
+            23,
+            "tempo"
+          ],
+          [
+            "validator.py",
+            173,
+            "blocks_since_last_update"
+          ]
+        ],
+        "unexpected": [],
+        "name_inferred_tp": 0,
+        "logging": 2,
+        "logging_files": 2,
+        "findings": 12
+      },
+      "after": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "missed": [],
+        "unexpected": [],
+        "name_inferred_tp": 0,
+        "logging": 2,
+        "logging_files": 2,
+        "findings": 26
+      }
+    },
+    "omegalabsinc/omegalabs-bittensor-subnet": {
+      "sha": "b944654004fecf8a281ffef44027175d29d12847",
+      "python_files": 80,
+      "before": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 18,
+        "precision": 1.0,
+        "recall": 0.2174,
+        "missed": [
+          [
+            "TEST_get_emission.py",
+            10,
+            "subnet"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            47,
+            "metagraph"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            143,
+            "is_hotkey_registered"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            165,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            174,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            181,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            188,
+            "get_current_block"
+          ],
+          [
+            "docs/stream_tutorial/miner.py",
+            190,
+            "metagraph"
+          ],
+          [
+            "omega/base/neuron.py",
+            141,
+            "is_hotkey_registered"
+          ],
+          [
+            "omega/base/validator.py",
+            108,
+            "serve_axon"
+          ],
+          [
+            "omega/base/validator.py",
+            395,
+            "set_weights"
+          ],
+          [
+            "omega/utils/misc.py",
+            110,
+            "get_current_block"
+          ],
+          [
+            "validator_api/app.py",
+            920,
+            "get_hotkey_owner"
+          ],
+          [
+            "validator_api/auto_purchase_videos.py",
+            91,
+            "get_stake_for_coldkey"
+          ],
+          [
+            "validator_api/validator_api/cron/confirm_purchase.py",
+            166,
+            "get_hotkey_owner"
+          ],
+          [
+            "validator_api/validator_api/database/crud/focusvideo.py",
+            706,
+            "subnet"
+          ],
+          [
+            "validator_api/validator_api/utils/marketplace.py",
+            66,
+            "subnet"
+          ],
+          [
+            "validator_api/validator_api/utils/marketplace.py",
+            110,
+            "subnet"
+          ]
+        ],
+        "unexpected": [],
+        "name_inferred_tp": 0,
+        "logging": 227,
+        "logging_files": 14,
+        "findings": 238
+      },
+      "after": {
+        "tp": 23,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "missed": [],
+        "unexpected": [],
+        "name_inferred_tp": 3,
+        "logging": 14,
+        "logging_files": 14,
+        "findings": 80
+      }
+    }
+  },
+  "before_total": {
+    "tp": 23,
+    "fp": 0,
+    "fn": 56,
+    "name_inferred_tp": 0,
+    "logging": 1118,
+    "findings": 1221,
+    "recall": 0.2911,
+    "precision": 1.0
+  },
+  "after_total": {
+    "tp": 79,
+    "fp": 0,
+    "fn": 0,
+    "name_inferred_tp": 12,
+    "logging": 74,
+    "findings": 349,
+    "recall": 1.0,
+    "precision": 1.0
+  }
+}
