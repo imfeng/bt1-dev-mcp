@@ -37,6 +37,8 @@ class Localnet:
             result = subprocess.run(
                 ["docker", *args], capture_output=True, text=True, timeout=timeout, check=False,
             )
+        except FileNotFoundError as error:
+            raise LocalnetError("Docker CLI was not found. Install Docker and put docker on PATH.") from error
         except (OSError, subprocess.TimeoutExpired) as error:
             raise LocalnetError(f"Docker {args[0]} failed: {error}") from error
         return result
@@ -53,6 +55,26 @@ class Localnet:
             host = self.checked("context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
         if not host.startswith("unix://"):
             raise LocalnetError("Select a local Docker context with a Unix socket.")
+        result = self.docker("version", "--format", "{{.Server.Version}}")
+        if result.returncode:
+            raise LocalnetError(
+                "Cannot reach the local Docker daemon. Start Docker, then run docker info. "
+                f"Docker reported: {result.stderr.strip()}"
+            )
+
+    def ensure_image(self):
+        result = self.docker("image", "inspect", IMAGE)
+        if result.returncode == 0:
+            return
+        if not any(message in result.stderr for message in ("No such image", "No such object")):
+            raise LocalnetError(f"Docker image inspect failed: {result.stderr.strip()}")
+        try:
+            self.checked("pull", IMAGE, timeout=600)
+        except LocalnetError as error:
+            raise LocalnetError(
+                f"Localnet image {IMAGE} is missing and the pull failed. "
+                f"Run docker pull {IMAGE}, then retry. {error}"
+            ) from error
 
     @contextmanager
     def locked(self):
@@ -109,6 +131,7 @@ class Localnet:
             container = self.inspect(required=False)
             expected_mode = "False" if real_blocks else "True"
             if container is None:
+                self.ensure_image()
                 self.network(create=True)
                 self.checked("run", "-d", "--rm", "--name", self.name,
                              "--label", f"{LABEL}={self.id}", "--network", self.name, "--publish",
