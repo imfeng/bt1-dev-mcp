@@ -18,9 +18,9 @@ def fetch(repo, sha, directory):
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_GLOBAL=os.devnull,
                GIT_CONFIG_NOSYSTEM="1")
 
-    def git(*args):
+    def git(*args, data=None):
         subprocess.run(["git", "-c", "credential.helper=", *args],
-                       env=env, check=True, cwd=directory, timeout=900)
+                       env=env, check=True, cwd=directory, timeout=900, input=data)
 
     directory.mkdir()
     git("init", "--quiet")
@@ -28,11 +28,15 @@ def fetch(repo, sha, directory):
     git("config", "remote.origin.promisor", "true")
     git("config", "remote.origin.partialclonefilter", "blob:none")
     git("fetch", "--quiet", "--filter=blob:none", "--depth=1", "origin", sha)
-    git("checkout", "--quiet", "FETCH_HEAD", "--", "*.py")
+    # A partial checkout can otherwise make a separate network request per file.
+    blobs = sorted(set(python_blobs(directory, sha).values()))
+    if blobs:
+        git("fetch", "--quiet", "--no-tags", "--no-write-fetch-head", "--stdin", "origin",
+            data=("\n".join(blobs) + "\n").encode())
+    git("checkout", "--quiet", sha, "--", "*.py")
 
 
-def verify_sources(root, sha):
-    # Compare all regular Python files with their Git blob IDs, including cached runs.
+def python_blobs(root, sha):
     listing = subprocess.check_output(["git", "ls-tree", "-rz", sha], cwd=root)
     expected = {}
     for row in listing.split(b"\0"):
@@ -42,6 +46,12 @@ def verify_sources(root, sha):
         mode, _, blob = meta.split()
         if path.endswith(".py") and mode in {"100644", "100755"}:
             expected[path] = blob
+    return expected
+
+
+def verify_sources(root, sha):
+    # Compare all regular Python files with their Git blob IDs, including cached runs.
+    expected = python_blobs(root, sha)
     files = {p.relative_to(root).as_posix(): p for p in root.rglob("*.py") if not p.is_symlink()}
     assert files.keys() == expected.keys()
     for name, path in files.items():

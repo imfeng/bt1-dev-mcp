@@ -1,7 +1,8 @@
 {
   "before": "d30b2748464efcfa952027e5acbb080106db486f",
-  "after": "a03722a45316c6759e3999d0d865c64f12bd151e",
+  "after": "654ad9e253b62aacf0e3dcdc8b4f25bd5abb0ad3",
   "source": "tests/corpus.json",
+  "inputs": "Python files only, opt-in batch fetch on 2026-12-16. Non-method findings excluded from scoring.",
   "unit": "Python Subtensor read/write call, matched on path + line + legacy method",
   "projects": {
     "RaoFoundation/bittensor-subnet-template": {
