@@ -21,48 +21,113 @@ def cli_rules(argv: list[str]):
             yield "cli", flag
 
 
-class Scanner(ast.NodeVisitor):
-    def __init__(self):
-        self.bindings: dict[str, str | None] = {}
-        self.instance_clients: set[str] | None = None
-        self.hits: dict[tuple[int, int, str, str], dict] = {}
+CLIENT = "$subtensor"
+INFERRED = "$inferred"
+GRAPH = "$metagraph"
 
-    def hit(self, node, kind, name):
+
+def _client_name(name):
+    return name == "subtensor" or name.endswith("_subtensor") or name == "async_subtensor"
+
+
+def _sdk_client(path):
+    return path.startswith("bittensor.") and path.rsplit(".", 1)[-1] in SDK_CLIENTS
+
+
+class ClassIndex:
+    """Keep class summaries only. Resolve bases by import path, never by a bare suffix."""
+
+    def __init__(self):
+        self.classes = {}
+        self.resolved = {}
+
+    def fields(self, name, seen=()):
+        if name in self.resolved:
+            return self.resolved[name]
+        if name not in self.classes or name in seen or len(seen) >= 64:
+            return {}
+        bases, own = self.classes[name]
+        fields = {}
+        for base in reversed(bases):
+            fields.update(self.fields(base, (*seen, name)))
+        fields.update(own)
+        self.resolved[name] = fields
+        return fields
+
+
+class Scanner(ast.NodeVisitor):
+    def __init__(self, filename="module.py", index=None, collecting=False):
+        self.bindings = {}
+        self.fields = None
+        self.discovered = None
+        self.hits = {}
+        self.index = index or ClassIndex()
+        self.collecting = collecting
+        parts = list(Path(filename).with_suffix("").parts)
+        if parts[0] == "src" and len(parts) > 1:
+            parts.pop(0)
+        self.package = parts[:-1]
+        self.module = ".".join(self.package if parts[-1] == "__init__" else parts)
+        self.logged = False
+
+    def hit(self, node, kind, name, inferred=False):
+        if self.collecting:
+            return
         rule = RULES.get((kind, name))
-        if rule:
-            self.hits[node.lineno, node.col_offset, kind, name] = {
-                **rule, "line": node.lineno, "column_utf8": node.col_offset + 1,
-            }
+        if not rule:
+            return
+        if (kind, name) == ("symbol", "logging"):
+            if self.logged:
+                return
+            self.logged = True
+        self.hits[node.lineno, node.col_offset, kind, name] = {
+            **rule, "line": node.lineno, "column_utf8": node.col_offset + 1,
+            "confidence": "low" if inferred else "high",
+        }
 
     def qualified(self, node):
         if isinstance(node, ast.Name):
             return self.bindings.get(node.id) or ""
         if isinstance(node, ast.Attribute):
-            if (self.instance_clients is not None and isinstance(node.value, ast.Name)
-                    and node.value.id == "self" and node.attr in self.instance_clients):
-                return "$subtensor"
+            if isinstance(node.value, ast.Name) and node.value.id == "self":
+                if self.fields is not None and node.attr in self.fields:
+                    return self.fields[node.attr] or ""
+                return INFERRED if _client_name(node.attr) else ""
             prefix = self.qualified(node.value)
+            if _client_name(node.attr) and not prefix.startswith("bittensor"):
+                return INFERRED
             return f"{prefix}.{node.attr}" if prefix else ""
         return ""
 
     def value(self, node):
         if isinstance(node, ast.Await):
             return self.value(node.value)
+        if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+            options = [self.value(part) for part in node.values]
+            if CLIENT in options:
+                return CLIENT if all(v in (CLIENT, INFERRED) for v in options) else INFERRED
         if isinstance(node, ast.Call):
             path = self.qualified(node.func)
-            if path.startswith("bittensor.") and path.rsplit(".", 1)[-1] in SDK_CLIENTS:
-                return "$subtensor"
+            if _sdk_client(path):
+                return CLIENT
+            if path in ("bittensor.metagraph", "bittensor.Metagraph", CLIENT + ".metagraph",
+                        CLIENT + ".subnets.metagraph"):
+                return GRAPH
+            if path.rsplit(".", 1)[-1] in ("get_subtensor", "initialize_subtensor"):
+                return INFERRED
+            if isinstance(node.func, ast.Name) and node.func.id in (
+                    "get_subtensor", "initialize_subtensor", "MockSubtensor"):
+                return INFERRED
         return self.qualified(node)
 
     def bind(self, target, value):
         if isinstance(target, ast.Name):
             self.bindings[target.id] = value
-        elif (self.instance_clients is not None and isinstance(target, ast.Attribute)
+        elif (self.fields is not None and isinstance(target, ast.Attribute)
               and isinstance(target.value, ast.Name) and target.value.id == "self"):
-            if value == "$subtensor":
-                self.instance_clients.add(target.attr)
-            else:
-                self.instance_clients.discard(target.attr)
+            self.fields[target.attr] = value
+            if self.discovered is not None and value in (CLIENT, GRAPH, INFERRED):
+                self.discovered[target.attr] = value
         elif isinstance(target, (ast.Tuple, ast.List)):
             for item in target.elts:
                 self.bind(item, None)
@@ -71,31 +136,52 @@ class Scanner(ast.NodeVisitor):
         for alias in node.names:
             name = alias.asname or alias.name.split(".")[0]
             self.bindings[name] = alias.name if alias.asname else name
-            if alias.name.startswith("bittensor."):
+            if alias.name.startswith("bittensor.") and alias.name not in ("bittensor.wallet", "bittensor.metagraph"):
                 self.hit(node, "symbol", alias.name.rsplit(".", 1)[-1])
 
     def visit_ImportFrom(self, node):
+        prefix = node.module or ""
+        if node.level:
+            keep = len(self.package) - node.level + 1
+            prefix = ".".join(filter(None, (*self.package[:max(keep, 0)], prefix)))
+        if prefix == "bittensor.utils.weight_utils":
+            self.hit(node, "symbol", "weight_utils")
         for alias in node.names:
-            prefix = node.module if node.level == 0 else None
-            self.bindings[alias.asname or alias.name] = f"{prefix}.{alias.name}" if prefix else None
-            if prefix and (prefix == "bittensor" or prefix.startswith("bittensor.")):
+            self.bindings[alias.asname or alias.name] = f"{prefix}.{alias.name}"
+            if prefix == "bittensor" or prefix.startswith("bittensor."):
                 self.hit(node, "symbol", alias.name)
 
     def visit_Assign(self, node):
         self.visit(node.value)
+        value = self.value(node.value)
         for target in node.targets:
-            self.bind(target, self.value(node.value))
+            self.bind(target, value)
 
     def visit_AnnAssign(self, node):
         self.visit(node.annotation)
         if node.value:
             self.visit(node.value)
-        self.bind(node.target, self.value(node.value) or self.client_annotation(node.annotation))
+        self.bind(node.target, self.annotation(node.annotation) or self.value(node.value))
 
-    def client_annotation(self, node):
-        path = self.qualified(node)
-        if path.startswith("bittensor.") and path.rsplit(".", 1)[-1] in SDK_CLIENTS:
-            return "$subtensor"
+    def annotation(self, node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            try:
+                node = ast.parse(node.value, mode="eval").body
+            except (SyntaxError, ValueError):
+                return None
+        if isinstance(node, ast.Subscript) and ast.unparse(node.value).split(".")[-1] in (
+                "Optional", "Union", "Annotated"):
+            node = node.slice.elts[0] if isinstance(node.slice, ast.Tuple) else node.slice
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
+            return self.annotation(node.left) or self.annotation(node.right)
+        if _sdk_client(self.qualified(node)):
+            return CLIENT
+        if isinstance(node, ast.Name) and node.id in SDK_CLIENTS and node.id not in self.bindings:
+            return INFERRED
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            if (node.value.id in ("bt", "bittensor") and node.value.id not in self.bindings
+                    and node.attr in SDK_CLIENTS):
+                return INFERRED
         return None
 
     def visit_With(self, node):
@@ -108,51 +194,107 @@ class Scanner(ast.NodeVisitor):
 
     visit_AsyncWith = visit_With
 
+    def visit_For(self, node):
+        self.visit(node.iter)
+        self.bind(node.target, None)
+        for statement in node.body + node.orelse:
+            self.visit(statement)
+
+    visit_AsyncFor = visit_For
+
+    def visit_comprehension_scope(self, node):
+        saved = self.bindings.copy()
+        for generator in node.generators:
+            self.visit(generator.iter)
+            self.bind(generator.target, None)
+            for condition in generator.ifs:
+                self.visit(condition)
+        if isinstance(node, ast.DictComp):
+            self.visit(node.key)
+            self.visit(node.value)
+        else:
+            self.visit(node.elt)
+        self.bindings = saved
+
+    visit_ListComp = visit_SetComp = visit_DictComp = visit_GeneratorExp = visit_comprehension_scope
+
     def visit_FunctionDef(self, node):
         saved = self.bindings.copy()
+        fields = self.fields
+        if fields is not None and node.name != "__init__":
+            self.fields = fields.copy()
+        for default in (*node.args.defaults, *node.args.kw_defaults):
+            if default:
+                self.visit(default)
         for item in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs,
                      node.args.vararg, node.args.kwarg):
             if item:
                 if item.annotation:
                     self.visit(item.annotation)
-                self.bindings[item.arg] = self.client_annotation(item.annotation)
+                value = self.annotation(item.annotation)
+                if not item.annotation and _client_name(item.arg):
+                    value = INFERRED
+                self.bindings[item.arg] = value
         for statement in node.body:
             self.visit(statement)
+        self.fields = fields
         self.bindings = saved
         self.bindings[node.name] = None
 
     visit_AsyncFunctionDef = visit_FunctionDef
 
     def visit_ClassDef(self, node):
-        saved = self.bindings.copy()
-        outer_clients = self.instance_clients
-        self.instance_clients = set()
-        # Establish constructor instance attributes before scanning sibling methods.
-        body = sorted(node.body, key=lambda stmt: getattr(stmt, "name", None) != "__init__")
-        for statement in body:
+        saved, outer, previous = self.bindings.copy(), self.fields, self.discovered
+        self.discovered = {} if self.collecting else None
+        name = f"{self.module}.{node.name}"
+        bases = []
+        for base in node.bases:
+            self.visit(base)
+            path = self.qualified(base)
+            if not path and isinstance(base, ast.Name):
+                path = f"{self.module}.{base.id}"
+            bases.append(path)
+        known = self.index.fields(name) if not self.collecting else {}
+        self.fields = known.copy()
+        for statement in node.body:
+            if isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name):
+                self.fields[statement.target.id] = self.annotation(statement.annotation)
+        for statement in sorted(node.body, key=lambda s: getattr(s, "name", None) != "__init__"):
             self.visit(statement)
-        self.instance_clients = outer_clients
-        self.bindings = saved
-        self.bindings[node.name] = None
+            # Optional clients often get reset to None in an exception branch.
+            if getattr(statement, "name", "") == "__init__":
+                for attr, value in known.items():
+                    if value and not self.fields.get(attr):
+                        self.fields[attr] = value
+        if self.collecting:
+            self.index.classes[name] = (bases, {**self.fields, **self.discovered})
+        self.fields, self.bindings, self.discovered = outer, saved, previous
+        self.bindings[node.name] = name
 
     def visit_Attribute(self, node):
         path = self.qualified(node)
-        if path.startswith("bittensor."):
+        if path.startswith("bittensor.") and node.attr not in ("wallet", "metagraph", "subtensor"):
             self.hit(node, "symbol", node.attr)
         self.generic_visit(node)
 
     def visit_Call(self, node):
         path = self.qualified(node.func)
-        if path.startswith("bittensor.") and path.rsplit(".", 1)[-1] in SDK_CLIENTS:
+        if path in ("bittensor.wallet", "bittensor.metagraph"):
+            self.hit(node.func, "symbol", path.split(".")[-1])
+        if _sdk_client(path) or path in ("bittensor.wallet", "bittensor.Wallet"):
             for kwarg in node.keywords:
                 self.hit(kwarg, "constructor", kwarg.arg)
-        if isinstance(node.func, ast.Attribute) and self.qualified(node.func.value) == "$subtensor":
+        if isinstance(node.func, ast.Attribute):
+            receiver = self.value(node.func.value)
             method = node.func.attr
-            for kind in ("read", "write"):
-                self.hit(node.func, kind, method)
-            if ("write", method) in RULES or method in {"execute", "plan", "submit_shielded"}:
-                for kwarg in node.keywords:
-                    self.hit(kwarg, "shield", kwarg.arg)
+            if receiver == GRAPH:
+                self.hit(node.func, "graph", method)
+            if receiver in (CLIENT, INFERRED):
+                for kind in ("read", "write"):
+                    self.hit(node.func, kind, method, receiver == INFERRED)
+                if ("write", method) in RULES or method in {"execute", "plan", "submit_shielded"}:
+                    for kwarg in node.keywords:
+                        self.hit(kwarg, "shield", kwarg.arg, receiver == INFERRED)
         if path in {"subprocess.run", "subprocess.Popen", "subprocess.check_call",
                     "subprocess.check_output", "subprocess.call", "os.system"}:
             argument = node.args[0] if node.args else next(
@@ -223,20 +365,36 @@ def scan_legacy_bt(path: str, max_files: int = 5000, max_findings: int = 2000) -
     def walk_error(error):
         errors.append({"path": str(error.filename), "error": str(error.strerror)})
 
-    for file in files():
-        if count == max_files:
-            truncated = True
-            break
+    def parse(file, relative):
+        import tokenize
+        if not file.is_file() or file.stat().st_size > 2_000_000:
+            raise ValueError("Skipped non-regular or oversized file")
+        with tokenize.open(file) as handle:
+            return ast.parse(handle.read(), filename=relative)
+
+    # Summarize the bounded file set first, so traversal order cannot hide a base class.
+    # Reparse for findings instead of retaining every project's AST in memory.
+    from itertools import islice
+    selected = list(islice(files(), max_files + 1))
+    truncated = len(selected) > max_files
+    index = ClassIndex()
+    for file in selected[:max_files]:
+        if file.suffix == ".py":
+            relative = file.name if root.is_file() else file.relative_to(root).as_posix()
+            try:
+                Scanner(relative, index, collecting=True).visit(parse(file, relative))
+            except (OSError, UnicodeError, SyntaxError, ValueError, RecursionError):
+                continue  # The reporting pass records the per-file error.
+
+    for file in selected[:max_files]:
         relative = file.name if root.is_file() else file.relative_to(root).as_posix()
         count += 1
         try:
             if not file.is_file() or file.stat().st_size > 2_000_000:
                 raise ValueError("Skipped non-regular or oversized file")
             if file.suffix == ".py":
-                import tokenize
-                with tokenize.open(file) as handle:
-                    tree = ast.parse(handle.read(), filename=relative)
-                scanner = Scanner()
+                tree = parse(file, relative)
+                scanner = Scanner(relative, index)
                 scanner.visit(tree)
                 hits = list(scanner.hits.values())
                 # An import and a use on the same line still have distinct columns.

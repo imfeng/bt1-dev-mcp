@@ -12,6 +12,12 @@ PYPI = f"https://pypi.org/project/bittensor/{SDK}/"
 
 # Kind, legacy spelling, new SDK operation, replacement guidance.
 _RULES = [
+    ("symbol", "metagraph", "metagraph", "Use client.subnets.metagraph(netuid=...) and iterate neuron records."),
+    ("symbol", "wallet", None, "bt.wallet remains an alias. Prefer bt.Wallet with explicit name, hotkey and path, without config."),
+    ("symbol", "axon", "ServeAxon", "Own the HTTP service and use ServeAxon to advertise it."),
+    ("symbol", "dendrite", None, "Replace the removed transport with application HTTP calls."),
+    ("symbol", "weight_utils", "SetWeights", "Remove legacy weight conversion imports. Check normalization and units before passing weights to SetWeights."),
+    ("symbol", "add_args", None, "Define your own argument parser and pass explicit SDK arguments."),
     ("symbol", "AsyncSubtensor", "Subtensor", "Use async with bt.Subtensor(network) as client."),
     ("symbol", "MockSubtensor", "Subtensor", "Use a local node or inject a compatible substrate into bt.Subtensor."),
     ("symbol", "get_async_subtensor", "Subtensor", "Use async with bt.Subtensor(network) as client."),
@@ -22,8 +28,23 @@ _RULES = [
     ("symbol", "Synapse", None, "Define the application request and response schema in your transport layer."),
     ("symbol", "logging", None, "Use standard library logging.getLogger('bittensor')."),
     ("symbol", "NeuronInfo", "neurons", "Use typed neuron reads or metagraph neuron records."),
-    ("constructor", "config", "Subtensor", "Pass network explicitly and move script config outside the SDK."),
+    ("constructor", "config", "Subtensor", "Pass explicit constructor arguments instead of config. Set network on the client and name, hotkey and path on a wallet."),
     ("constructor", "mock", "Subtensor", "Use localnet or the supported substrate injection point."),
+    ("read", "get_hotkey_owner", "hotkey_owner", "Use client.read('hotkey_owner', hotkey_ss58=...)."),
+    ("read", "get_stake_for_coldkey", "stake_for_coldkey", "Use client.read('stake_for_coldkey', coldkey_ss58=...) and inspect stake positions."),
+    ("read", "is_hotkey_registered", "uid", "Test client.neurons.uid(hotkey_ss58=..., netuid=...) is not None. UID zero is valid."),
+    ("read", "get_commitment", "commitment", "Resolve the UID to a hotkey, then client.read('commitment', netuid=..., hotkey_ss58=...). Check for None."),
+    ("write", "set_commitment", "Commitments.set_commitment", "Review encoding and signing for bt.calls.Commitments.set_commitment(netuid, info). This builds a call only."),
+    ("read", "neurons", "neurons", "Use client.neurons.all(netuid, lite=False) for full neuron records."),
+    ("read", "subnet", "subnet", "Use client.subnets.info(netuid) and check the available fields."),
+    ("read", "subnet_exists", "subnets", "Check netuid membership in client.subnets.all()."),
+    ("read", "tempo", "subnet", "Use client.subnets.info(netuid).tempo."),
+    ("read", "blocks_since_last_update", "blocks_since_last_update", "Use client.read('blocks_since_last_update', netuid=..., uid=...)."),
+    ("read", "min_allowed_weights", "min_allowed_weights", "Use client.read('min_allowed_weights', netuid=...)."),
+    ("read", "max_weight_limit", "max_weight_limit", "Use client.read('max_weight_limit', netuid=...). Check units before normalization."),
+    ("read", "query_subtensor", "Subtensor.query", "Pass a storage descriptor and parameters to client.query instead of a storage name."),
+    ("read", "get_block_hash", "block_info", "Read client.block_info(block).hash after checking for a missing block."),
+    ("graph", "sync", "metagraph", "Refetch client.subnets.metagraph(netuid=...) instead of mutating the previous graph."),
     ("read", "get_balance", "balance", "client.balances.get(address)"),
     ("read", "get_balances", "balances", "client.balances.get_many(addresses)"),
     ("read", "get_existential_deposit", "existential_deposit", "client.balances.existential_deposit()"),
@@ -90,6 +111,9 @@ RULES = {
 
 def lookup_migration_rule(query: str) -> list[dict]:
     """Find exact rule IDs or case-insensitive substrings."""
+    for rule in RULES.values():
+        if rule["id"] == query.strip():
+            return [rule.copy()]
     needle = query.strip().casefold()
     exact = [rule.copy() for rule in RULES.values() if rule["id"].casefold() == needle]
     return exact or [rule.copy() for rule in RULES.values() if needle in rule["id"].casefold()]
@@ -109,6 +133,8 @@ def _catalog() -> dict[str, dict]:
         }
     for name, target in {
         "Subtensor": bt.Subtensor, "Subtensor.block": bt.client.Client.block,
+        "Subtensor.query": bt.client.Client.query,
+        "Commitments.set_commitment": bt.calls.Commitments.set_commitment,
         "Subtensor.plan": Executor.plan, "Subtensor.execute": Executor.execute,
         "Subtensor.submit_shielded": Executor.submit_shielded, "Policy": bt.Policy,
     }.items():
