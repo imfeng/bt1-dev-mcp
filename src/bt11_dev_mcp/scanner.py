@@ -5,6 +5,7 @@ import shlex
 from pathlib import Path
 
 from .catalog import RULES, SDK
+from .manifests import file_kind, scan_text
 
 SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", ".runtime", ".cache", "build", "dist"}
 SDK_CLIENTS = {"Subtensor", "AsyncSubtensor", "MockSubtensor", "get_async_subtensor", "subtensor"}
@@ -355,7 +356,8 @@ def scan_legacy_bt(path: str, max_files: int = 5000, max_findings: int = 2000) -
             dirs[:] = sorted(d for d in dirs if d not in SKIP and not d.startswith("."))
             for name in sorted(names):
                 candidate = Path(folder, name)
-                if not candidate.is_symlink() and candidate.suffix in {".py", ".sh", ".bash", ".zsh"}:
+                if not candidate.is_symlink() and (
+                        candidate.suffix in {".py", ".sh", ".bash", ".zsh"} or file_kind(candidate)):
                     yield candidate
 
     findings, errors = [], []
@@ -400,8 +402,10 @@ def scan_legacy_bt(path: str, max_files: int = 5000, max_findings: int = 2000) -
                 # An import and a use on the same line still have distinct columns.
             elif file.suffix in {".sh", ".bash", ".zsh"}:
                 hits = list(_shell_findings(file.read_text(encoding="utf-8")))
+            elif kind := file_kind(file):
+                hits = list(scan_text(kind, file.read_text(encoding="utf-8"), cli_rules))
             else:
-                raise ValueError("Expected a Python or shell file")
+                raise ValueError("Expected Python, shell, requirements, pyproject.toml, Dockerfile or README")
         except (OSError, UnicodeError, SyntaxError, ValueError, RecursionError) as error:
             errors.append({"path": relative, "error": str(error)})
             continue

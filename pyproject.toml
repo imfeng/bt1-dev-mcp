@@ -7,7 +7,7 @@ name = "bt11-dev-mcp"
 version = "0.1.0"
 description = "Local Bittensor SDK migration and subnet development tools"
 requires-python = ">=3.11,<3.15"
-dependencies = ["bittensor==11.3.12", "mcp==1.30.0", "httpx>=0.28,<1"]
+dependencies = ["bittensor==11.3.12", "mcp==1.30.0", "httpx>=0.28,<1", "packaging>=23"]
 
 [project.optional-dependencies]
 test = ["pytest>=8,<10"]
