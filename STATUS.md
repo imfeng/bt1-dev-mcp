@@ -1,55 +1,33 @@
-# BT-1 status
+# bt11-dev-mcp status
 
-## Done
+**Local verification on 2026-12-16** · [Run record](evidence/phase-a-verification.json) ·
+[Reproduction](docs/development.md). The results below apply to the recorded
+local revisions. Public availability, hosted checks and checkpoint receipts
+require separate verification.
 
-- SDK 11.3.12 is pinned. The catalog and scanner guidance were checked against
-  the wheel and official migration guide. The scanner covers legacy subnet
-  identity calls and clarifies weight inputs, capped registration, and CLI
-  compatibility aliases. [Verification](evidence/verification-2026-12-16.json)
-- The one-command Git install and example quickstart were exercised from a
-  cold uv cache in 20.53 seconds using the unpushed Git revision. Claude Code,
-  the Cursor agent CLI and VS Code's Local harness connected with the published
-  URL. The three configurations also passed SDK lookup and workspace-relative
-  scan calls using the unpushed revision. [Quickstart and editor evidence](evidence/verification-2026-12-16.json)
-- The full macOS suite passed all 46 tests, including Docker and simnet. Local
-  Linux runs of the CI commands passed on Python 3.11 and 3.12. Each reported
-  43 passed and skipped the optional simnet adapter. The GitHub workflow is
-  local pending owner review and publication. Missing Docker, a stopped daemon,
-  and an unavailable image have actionable CLI errors.
-  [Verification](evidence/verification-2026-12-16.json)
-- The official Docker fixture seeded three roles with the current SDK. The
-  walkthrough verified the migrated validator, localhost scoring, and typed
-  weights preview. The managed zero-collateral fixture now uses a capped dev
-  burn after Shield expiry was observed with ordinary paid registration.
-  The [development guide](docs/development.md) covers simnet, official localnet,
-  and how to add rules. [Walkthrough evidence](evidence/verification-2026-12-16.json)
-- The paired Mac Studio oMLX rerun on SDK 11.3.12 scored **1/28 vs 27/28**
-  on the pinned API contract and **0/9 vs 9/9** on contracts backed by live
-  localnet reads, with zero request errors.
-  [2026-12-16 benchmark transcript](evidence/omlx-2026-12-16-sdk-11.3.12.json)
-- The December 16 public recheck found TensorSim in the indexed gallery and
-  confirmed Subnet Red Team Kit's incentive simulation and CI gate. simnet's
-  public head still matched the pinned integration commit, and its README
-  describes differential testing against the official node. The pitch now
-  leads with source-level SDK migration, pinned MCP guidance and a Docker
-  rehearsal. Coverage is limited to the indexed gallery and public project
-  pages checked. [HackQuest gallery](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ·
-  [Subnet Red Team Kit](https://www.hackquest.io/projects/Subnet-Red-Team-Kit) ·
-  [simnet](https://github.com/sontrh/simnet)
+| Area | Observed result | Evidence |
+| --- | --- | --- |
+| Real-project scanner | Across five pinned projects, direct legacy method recall increased from 23/79 to 79/79. Both runs had zero false positives in that category. 12 hits use name inference. Logging reports dropped from 1,118 to 74. | [Per-project counts](README.md#public-project-regression-results) · [Misses and raw totals](evidence/phase-a-corpus.json) |
+| Dependencies and documentation | Requirements, pyproject and Docker install checks caught old SDK pins and separate CLI and wallet packages. Tests cover README and Docker commands, continuations and aliases. | [Fixtures](tests/test_manifests.py) · [Suite](evidence/phase-a-verification.json) |
+| CLI and MCP | Fresh local clone reproduced 5 → 0 findings. Grouped summaries, full JSON, SARIF, help, MCP discovery and workspace checks passed. | [Run](evidence/phase-a-verification.json) · [Snapshots](tests/test_summary.py) · [stdio](tests/test_product.py) |
+| Local runtime | The validator had positive stake and a permit. With commit-reveal enabled, UID 1 submitted weight 1.0 to UID 2. Read-back matched at finalized block 158. The integrated test also verifies receipt reuse. | [Walkthrough stdout and receipts](evidence/phase-a-verification.json) · [Integration test](tests/test_product.py) |
+| Consumer CI | Local execution of the example's scan line verified exits 0, 1 and 2 and SARIF output. Hosted upload remains untested. | [Workflow](examples/bt11-scan.yml) · [Test](tests/test_workflow.py) · [Run](evidence/phase-a-verification.json) |
+| Full test run | **88 passed** with public corpus, Docker and simnet enabled. The clean install run without those extras passed 80, skipped 6 and deselected 2. | [Commands, counts and environment](evidence/phase-a-verification.json) |
 
-## Blocked on user
+## Owner checklist
 
-- Review and push the local commits. The published repository and its MIT
-  license are already in place.
-- Re-record the walkthrough or label the existing video as the original SDK
-  11.3.7 demo. The updated script and current benchmark are in
-  [SUBMISSION](SUBMISSION.md).
-- Confirm checkpoint requirements in the registered project and submit the
-  repository and walkthrough links. Checkpoint #2 closes on 2026-12-22 at
-  23:59 UTC+8. Final submission closes on 2027-01-12 at 23:59 UTC+8.
-  [Official schedule](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+Checkpoint #2 closes **2026-12-22 23:59**. The final submission window runs
+from **2027-01-12 00:00** through **2027-01-19 23:59**. All times are Taipei
+(UTC+8). [Official schedule](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ·
+[Schedule record as of 2026-12-16](evidence/phase-a-verification.json)
 
-## Next
-
-- After publication, verify that the public one-command install resolves
-  SDK 11.3.12 and that GitHub reports both CI jobs passing.
+- Review and publish the local commits, preserving the workflow pin
+  `654ad9e`. Check the [public checkout](https://github.com/imfeng/bt1-dev-mcp),
+  confirm the quickstart works from it and review the hosted unit-test jobs.
+- Check the prior checkpoint receipt and the registered project's current
+  requirements. Submit the prototype and walkthrough links through the
+  organizer's checkpoint form before the checkpoint closes. Save the receipt.
+- Use the [short pitch](SUBMISSION.md) and label the [video](demo/bt1-demo.mp4)
+  as the original SDK 11.3.7 preview. Link the [current proof](evidence/phase-a-verification.json)
+  separately for finalized weights. No new recording or public submission
+  is included in this work.

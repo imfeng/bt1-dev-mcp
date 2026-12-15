@@ -1,0 +1,267 @@
+{
+  "date_taipei": "2026-12-16",
+  "revision": "3683bfea757be39a168bb1387e7936d033366d2e",
+  "environment": {
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.14",
+    "bittensor": "11.3.12",
+    "simnet_commit": "9ebb92cb41e8d11b3b69e90a37fa2379ac0b8c82"
+  },
+  "local_only": true,
+  "git": {
+    "first_commit": "45ff20d24c6498f00e9f83187e756865d862c5f0",
+    "authored": "2026-12-01T04:08:57+08:00",
+    "command": "git rev-list --max-parents=0 HEAD followed by git show -s --format=%aI on that commit"
+  },
+  "suite": {
+    "command": "BT11_RUN_CORPUS=1 BT11_CORPUS_DIR=<verified-cache> BT11_RUN_LOCALNET=1 python -m pytest -q --tb=short",
+    "exit": 0,
+    "summary": "88 passed in 73.39s (0:01:13)",
+    "coverage": [
+      "tests/test_corpus.py",
+      "tests/test_simnet.py",
+      "tests/test_product.py (Docker, generated subnet, MCP stdio)",
+      "tests/test_workflow.py (local command, no hosted upload)",
+      "tests/test_receivers.py",
+      "tests/test_manifests.py",
+      "tests/test_summary.py",
+      "tests/test_sarif.py",
+      "tests/test_localnet_diagnostics.py",
+      "tests/test_scanner.py"
+    ]
+  },
+  "quickstart": {
+    "source": "Fresh local Git clone of the revision above, no remote installation.",
+    "commands": [
+      "uv venv --quiet --python 3.12",
+      "source .venv/bin/activate",
+      "uv pip install --quiet -e '.[test]'",
+      "bt11 scan examples/legacy_subnet.py",
+      "bt11 rule write:set_weights",
+      "bt11 scan examples/migrated_subnet.py --check",
+      "python -m pytest -q -m 'not localnet' --tb=short"
+    ],
+    "exit": 0,
+    "stdout": [
+      "bt11-dev-mcp · SDK 11.3.12 · MUST FIX",
+      "Files 1  |  Must fix 5  |  Review 0  |  Errors 0",
+      "",
+      "Must fix",
+      "  legacy_subnet.py:13  write:set_weights → SetWeights",
+      "  legacy_subnet.py:12  read:metagraph → metagraph",
+      "  legacy_subnet.py:19  read:get_balance → balance",
+      "  legacy_subnet.py:3  symbol:AsyncSubtensor → Subtensor",
+      "  legacy_subnet.py:9  constructor:config → Subtensor",
+      "",
+      "Next  bt11 rule write:set_weights",
+      "[",
+      "  {",
+      "    \"id\": \"write:set_weights\",",
+      "    \"legacy\": \"set_weights\",",
+      "    \"operation\": \"SetWeights\",",
+      "    \"guidance\": \"Use parallel uids and weights lists, or weights={uid: weight} with uids omitted. Check version_key and let the intent select plain vs timelocked submission.\",",
+      "    \"source\": \"https://www.bittensor.com/docs/migration\",",
+      "    \"sdk_version\": \"11.3.12\"",
+      "  }",
+      "]",
+      "bt11-dev-mcp · SDK 11.3.12 · NO FINDINGS",
+      "Files 1  |  Must fix 0  |  Review 0  |  Errors 0",
+      "",
+      "Next  bt11 scan --check -- examples/migrated_subnet.py",
+      "sssss...............................................................s... [ 83%]",
+      "..............                                                           [100%]",
+      "80 passed, 6 skipped, 2 deselected in 3.67s"
+    ],
+    "optional": "Skipped five opt-in public projects and the optional simnet adapter. Docker tests deselected."
+  },
+  "pinned_install": {
+    "command": "uvx --quiet --python 3.12 --from git+file://<checkout>@654ad9e253b62aacf0e3dcdc8b4f25bd5abb0ad3 bt11 scan examples/legacy_subnet.py",
+    "exit": 0,
+    "stdout": [
+      "bt11-dev-mcp · SDK 11.3.12 · MUST FIX",
+      "Files 1  |  Must fix 5  |  Review 0  |  Errors 0",
+      "",
+      "Must fix",
+      "  legacy_subnet.py:13  write:set_weights → SetWeights",
+      "  legacy_subnet.py:12  read:metagraph → metagraph",
+      "  legacy_subnet.py:19  read:get_balance → balance",
+      "  legacy_subnet.py:3  symbol:AsyncSubtensor → Subtensor",
+      "  legacy_subnet.py:9  constructor:config → Subtensor",
+      "",
+      "Next  bt11 rule write:set_weights"
+    ]
+  },
+  "walkthrough": {
+    "command": "python demo/walkthrough.py verify",
+    "exit": 0,
+    "description": "Live function calls, rendered with representative CLI labels by demo/walkthrough.py. Temporary state and label-checked fixture cleaned up in finally.",
+    "proof": {
+      "commit_reveal": true,
+      "extrinsic_id": "148-0002",
+      "finalized_block": 158,
+      "netuid": 2,
+      "read_back": {
+        "2": 1
+      },
+      "reveal_round": 34854202,
+      "sent": {
+        "2": 1
+      },
+      "validator_permit": true,
+      "validator_uid": 1
+    },
+    "stdout": [
+      "$ bt11 localnet up",
+      "  ghcr.io/raofoundation/subtensor-localnet:devnet",
+      "  RPC ready / fast blocks: True",
+      "",
+      "  image sha256:6ec3e06d1b663585b5dae667a3c0b384fe1e532ee7cb05f6f3e90a34e7d932c4",
+      "$ bt11 localnet seed",
+      "  subnet 2 activated",
+      "  validator stake (rao) 2929639187 / permit True",
+      "  registered owner     UID 0",
+      "  registered validator UID 1",
+      "  registered miner     UID 2",
+      "",
+      "$ bt11 localnet inspect 2",
+      "  metagraph block 69  /  UIDs [0, 1, 2]",
+      "Migration scan   legacy 5 findings / v11 0",
+      "$ bt11 scaffold ./subnet",
+      "  SDK 11.3.12 / 6 files",
+      "",
+      "$ python miner.py --netuid NETUID --hotkey MINER_HOTKEY",
+      "  Registered miner UID 2",
+      "",
+      "$ python validator.py --netuid NETUID --miner-hotkey MINER_HOTKEY",
+      "  {\"uid\": 2, \"score\": 1.0}",
+      "",
+      "$ python intent.py --netuid NETUID --uid MINER_UID --wallet-path WALLET_PATH",
+      "  SetWeights preview returned / no signature requested",
+      "  Migrated v10 example also passed metagraph and preview checks",
+      "",
+      "$ bt11 localnet weights --yes",
+      "  {\"commit_reveal\": true, \"extrinsic_id\": \"148-0002\", \"finalized_block\": 158, \"netuid\": 2, \"read_back\": {\"2\": 1.0}, \"reveal_round\": 34854202, \"sent\": {\"2\": 1.0}, \"validator_permit\": true, \"validator_uid\": 1}",
+      "",
+      "$ python -m pytest -q",
+      "  2 passed in 0.01s"
+    ]
+  },
+  "earlier_walkthrough": {
+    "revision": "9359d088b5c88f018d08088c3404475f88bb0c4e",
+    "command": "python demo/walkthrough.py verify",
+    "exit": 0,
+    "proof": {
+      "commit_reveal": true,
+      "extrinsic_id": "158-0002",
+      "finalized_block": 165,
+      "netuid": 2,
+      "read_back": {
+        "2": 1
+      },
+      "reveal_round": 34854085,
+      "sent": {
+        "2": 1
+      },
+      "validator_permit": true,
+      "validator_uid": 1
+    }
+  },
+  "original_video": {
+    "file": "demo/bt1-demo.mp4",
+    "sha256": "f801a56e5168cd329afe57ec3ae115756f8e4dc6b9724fcde155a256740d9bd2",
+    "revision": "7a58f5e926304a836e3abbf2fff178537e87c74c",
+    "bittensor_pin_at_recording": "11.3.7",
+    "checks": [
+      "git log -1 --format=%H -- demo/bt1-demo.mp4",
+      "git show 7a58f5e:pyproject.toml",
+      "shasum -a 256 demo/bt1-demo.mp4",
+      "ffprobe -v error -show_entries format=duration:stream=codec_name,width,height -of json demo/bt1-demo.mp4"
+    ],
+    "duration_seconds": 165.021354,
+    "width": 1920,
+    "height": 1080
+  },
+  "schedule": {
+    "source": "https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon",
+    "basis": "Organizer window supplied for this implementation from the 2026-12-16 schedule review. No account or submission check.",
+    "checkpoint_2_close": "2026-12-22T23:59:00+08:00",
+    "final_open": "2027-01-12T00:00:00+08:00",
+    "final_close": "2027-01-19T23:59:00+08:00"
+  },
+  "sarif": {
+    "command": "bt11 scan . --format sarif --check",
+    "inputs": "Temporary validator.py files matching tests/test_workflow.py",
+    "results": {
+      "clean": {
+        "exit": 0,
+        "executionSuccessful": true,
+        "rules": []
+      },
+      "legacy": {
+        "exit": 1,
+        "executionSuccessful": true,
+        "rules": [
+          "write:set_weights"
+        ]
+      },
+      "broken": {
+        "exit": 2,
+        "executionSuccessful": false,
+        "rules": []
+      }
+    }
+  },
+  "spot_checks": {
+    "source": "Git SHAs in tests/corpus.json",
+    "command": "bt11 scan PATH",
+    "stdout": {
+      "RaoFoundation/bittensor-subnet-template (Python only)": [
+        "bt11-dev-mcp · SDK 11.3.12 · MUST FIX",
+        "Files 35  |  Must fix 49  |  Review 23  |  Errors 0",
+        "",
+        "Must fix",
+        "  template/base/validator.py:272  write:set_weights → SetWeights",
+        "  template/base/validator.py:95  write:serve_axon → ServeAxon",
+        "  docs/stream_tutorial/miner.py:46  read:metagraph → metagraph",
+        "  docs/stream_tutorial/miner.py:146  read:is_hotkey_registered → uid",
+        "  docs/stream_tutorial/miner.py:170  read:get_current_block → Subtensor.block",
+        "  … 44 more in --format json",
+        "",
+        "Review",
+        "  template/utils/misc.py:112  read:get_current_block → Subtensor.block (name inferred)",
+        "  tests/test_mock.py:13  read:neurons → neurons (name inferred)",
+        "  tests/test_mock.py:15  read:subnet_exists → subnets (name inferred)",
+        "  tests/test_mock.py:23  read:is_hotkey_registered → uid (name inferred)",
+        "  tests/test_mock.py:29  read:is_hotkey_registered → uid (name inferred)",
+        "  … 18 more in --format json",
+        "",
+        "Next  bt11 rule write:set_weights"
+      ],
+      "taoshidev/proprietary-trading-network/requirements.txt": [
+        "bt11-dev-mcp · SDK 11.3.12 · REVIEW",
+        "Files 1  |  Must fix 0  |  Review 3  |  Errors 0",
+        "",
+        "Review",
+        "  requirements.txt:3  dependency:bittensor → This constraint targets a pre-v11 SDK. Check compatibility before updating the pin.",
+        "  requirements.txt:28  dependency:bittensor-wallet → Migrate wallet imports to bittensor.wallet and remove the separate package when compatible.",
+        "  requirements.txt:29  dependency:bittensor-cli → The v11 bittensor distribution includes btcli. Review the separate CLI dependency.",
+        "",
+        "Next  bt11 rule dependency:bittensor"
+      ]
+    }
+  },
+  "batch_checks": {
+    "revision": "d5a05bca38e41a07329ec2731ca546c044d9de14",
+    "command": "BT11_RUN_CORPUS=1 python -m pytest -q tests/test_corpus.py --tb=short --basetemp=<new-temporary-directory>",
+    "exit": 0,
+    "summary": "5 passed in 14.34s"
+  },
+  "final_suite": {
+    "revision": "d5a05bca38e41a07329ec2731ca546c044d9de14",
+    "command": "BT11_RUN_CORPUS=1 BT11_RUN_LOCALNET=1 python -m pytest -q --tb=short --basetemp=<new-temporary-directory>",
+    "exit": 0,
+    "summary": "88 passed in 81.24s (0:01:21)",
+    "note": "Fresh Git downloads, no BT11_CORPUS_DIR. Includes simnet and Docker tests. Same scanner and runtime as the preceding suite."
+  }
+}

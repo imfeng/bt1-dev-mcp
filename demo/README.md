@@ -1,19 +1,20 @@
-# BT-1 walkthrough
+# bt11-dev-mcp walkthrough
 
-[Play the published SDK 11.3.7 recording](bt1-demo.mp4). The next recording
-is on hold until the improvement round lands. The
-[draft scene outline](../SUBMISSION.md#draft-recording-outline) gives the
-planned order and the evidence to capture.
+[Play the original SDK 11.3.7 recording](bt1-demo.mp4). Its weights scene
+stops at an unsigned preview. See the [recording provenance and current run](../evidence/phase-a-verification.json).
+For the current checkout, run `python demo/walkthrough.py verify` from
+the repository root using the [quickstart environment](../README.md#quickstart)
+and local Docker. The command exercises the miner and validator and signs a
+separate weights submission on a temporary node. It verifies the finalized
+row and removes the fixture without rendering a video.
 
 ## Existing recording pipeline
 
-[walkthrough.py](walkthrough.py) runs the SDK scanner, MCP calls, and the
-disposable Docker localnet with the generated miner, validator, and weights
-preview. In record mode it saves the localnet and scoring transcripts under
-`.cache/demo/`. The benchmark scene reads the repository's saved benchmark
-JSON. [build.py](build.py) renders the terminal scenes with the numbered VHS
-tapes in this directory, narrates each scene, and replaces `demo/bt1-demo.mp4`
-with the stitched result.
+The existing tapes and narration belong to the earlier recording. Review
+the SDK wording, benchmark and timings before any future recording.
+[walkthrough.py](walkthrough.py) saves the network and scoring transcripts
+under `.cache/demo/` in record mode. [build.py](build.py) renders the VHS
+tapes, narrates the scenes and replaces `demo/bt1-demo.mp4` with the result.
 
 From the repository root, with Docker running and the project's test
 dependencies installed, use the following commands when the recording resumes.
@@ -41,8 +42,7 @@ rendering.
   synthetic voice.
 - **Encoding.** FFmpeg pads each scene and normalizes narration to −16 LUFS.
   The joined MP4 uses H.264 at 30 fps with stereo AAC at 48 kHz and fast-start
-  metadata. The existing checked-in video measures 165.021 seconds at
-  1920×1080.
+  metadata. The [video probe](../evidence/phase-a-verification.json) records the existing file’s properties.
 
 ## Capture and review the next cut
 

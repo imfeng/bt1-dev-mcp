@@ -1,76 +1,56 @@
-# HackQuest submission draft
+# bt11-dev-mcp
 
-- **Project** bt11-dev-mcp
-- **Track** Track 2 · Developer Tools & Infrastructure
-- **Public repository** [imfeng/bt1-dev-mcp](https://github.com/imfeng/bt1-dev-mcp)
-- **Demo video** [Download the walkthrough](https://github.com/imfeng/bt1-dev-mcp/releases/download/v0.1.0/bt1-demo.mp4) · [Repository copy](demo/bt1-demo.mp4)
-- **Deadline** 2027-01-12 at 23:59 UTC+8. [Official event](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon)
+**Bittensor Global Hackathon · Track 2 · Developer Tools & Infrastructure**
 
-## Project overview
-
-A Bittensor SDK migration can look complete while an old method name,
-parameter, or result shape is still lurking in a miner or validator. That is
-especially easy when a coding agent remembers v10 and the project depends on
-v11. bt11-dev-mcp shows the offending line, grounds the fix in the pinned
-11.3.12 wheel, and gives the developer a repeatable way to check the result.
-
-Run the scanner in CI or start the MCP server in Claude Code, Cursor, or VS Code.
-Each finding points to a source line and the SDK operation that replaces it.
-The same toolkit exports SARIF, generates a miner and validator, and rehearses
-a migration on the official Docker localnet. The walkthrough runs the generated
-scoring loop and previews a typed weights intent without signing it.
-
-In the SDK 11.3.12 rerun on Mac Studio oMLX, the same model passed 1/28
-migration expression contracts with the task alone and 27/28 with MCP
-lookups. For the cases backed by reference reads on the official Docker
-localnet, the counts were 0/9 and 9/9. The benchmark measures the versioned
-migration corpus and its accepted expression shapes.
-[Paired run artifact](evidence/omlx-2026-12-16-sdk-11.3.12.json)
+[Source](https://github.com/imfeng/bt1-dev-mcp) · [Quickstart](README.md#quickstart) ·
+[Original SDK 11.3.7 demo](demo/bt1-demo.mp4) · [Current SDK 11.3.12 run](evidence/phase-a-verification.json)
 
 ## Short pitch
 
-Start with subnet maintainers moving v10 repositories to v11 and teams
-onboarding developers. Reach them through public migration recipes, a
-small CI check and integrations with their existing IDEs. Track successful
-fixture runs and migration findings resolved in pilot repositories. Offer
-paid migration support or hosted compatibility testing after teams have
-validated the open-core workflow.
+A validator can inherit an old SDK client from another file. Grepping its
+imports misses the migration that matters. In the RaoFoundation template,
+run `bt11 scan .` and the first result points to
+`template/base/validator.py:272`. Look up `write:set_weights` over MCP or
+the CLI, compare the [migration examples](examples/), then exercise the
+replacement on a disposable Docker node.
 
-Teams can use BT-1 before an incentive simulation or a live subnet rollout.
-Start with a line-level migration check, use MCP to ground fixes in the pinned
-wheel, then rehearse the generated code on the official node. simnet supports
-fast in-process chain tests and validates its own model against an official
-node. TensorSim and Subnet Red Team Kit stress-test incentive designs. BT-1
-focuses on diagnosing SDK migration failures in application code and giving
-maintainers a repeatable way to verify the fixes.
-[simnet](https://github.com/sontrh/simnet) ·
-[HackQuest gallery](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ·
-[Subnet Red Team Kit](https://www.hackquest.io/projects/Subnet-Red-Team-Kit)
+We hand-labelled direct legacy Subtensor reads and writes in five pinned
+public projects. The scanner found **79 of 79** sites, up from **23**.
+Twelve detections rely on names and are marked for review. This is a
+development corpus with some shared code. The score excludes dependency,
+CLI and other non-method rules.
+[Results and exact SHAs](README.md#public-project-regression-results) ·
+[Evidence](evidence/phase-a-corpus.json)
 
-## Pre-existing components
+The original video shows an unsigned preview. Today, `python demo/walkthrough.py verify`
+also stakes a local validator, checks its permit and signs a separate
+single-miner `SetWeights` call. With commit-reveal active, the finalized
+row matched the sent weight. This proves a write on the disposable node.
+No mainnet or emission claim is implied.
+[Recorded run](evidence/phase-a-verification.json) · [Walkthrough](demo/walkthrough.py)
 
-The scanner, MCP interface, lifecycle controller, scaffold and benchmark were
-built in this new repository during the event, starting 2026-12-01. They depend
-on the existing Bittensor SDK, official node image, Python MCP SDK and local
-model serving infrastructure. An optional test uses the separate simnet
-project.
+## Adoption plan
 
-## Draft recording outline
+Start with subnet maintainers upgrading existing validators. Offer a
+read-only first scan, a [copyable CI workflow](examples/bt11-scan.yml)
+and [editor setup](docs/editors.md). Invite maintainers to reproduce a
+missed call and contribute a minimal regression case. Measure verified
+findings resolved, successful local rehearsals and repeat CI use with
+opt-in pilot teams. These are proposed measures. No adoption figures are claimed.
 
-The linked video is the SDK 11.3.7 recording. Recheck this draft against the
-approved revision after the improvement round. The
-[recording pipeline](demo/README.md) describes the capture, narration, and
-review commands.
+## What we built
 
-| Target cue | Live capture | Narration beat |
-| --- | --- | --- |
-| 0:00–0:22 | Run the one-command Git install with `uvx` and scan the example checkout. | Install and run the scanner in one command. |
-| 0:22–0:49 | Open a supported editor's MCP configuration, start BT-1, and show the tools it discovers. | The editor agent gets the same scanner and pinned SDK lookup through MCP. |
-| 0:49–1:25 | Scan the v10 fixture, look up its replacement, then show the migrated source and its rescan. Display the pinned SDK version here. | The finding identifies the old call by line. The lookup points to the typed replacement, and the rescan verifies the change. |
-| 1:25–2:05 | Run the current workflow against the official Docker localnet. Show the metagraph and, if retained in the approved workflow, the scoring result and unsigned weights preview. | The disposable node provides a real runtime check for the migrated code. |
-| 2:05–2:48 | Render the paired benchmark from the saved run artifact. | Explain what the task-only and MCP-assisted arms received and report the three measured comparisons. |
+The [first commit](evidence/phase-a-verification.json) dates to 2026-12-01.
+The scanner, pinned catalog, MCP tools, scaffold, managed fixture and
+[paired evaluation harness](src/bt11_dev_mcp/benchmark.py) are project work.
+Existing dependencies include the Bittensor SDK, official localnet image,
+Python MCP SDK, optional simnet and the inference service used in the
+[earlier benchmark](evidence/omlx-2026-12-16-sdk-11.3.12.json).
+The public projects are regression inputs. Their source stays outside this repository.
 
-The current reference run measured **1/28 vs 27/28** API contracts,
-**0/9 vs 9/9** localnet-backed contracts, and **23/28 vs 28/28** compiling
-answers. Confirm that the run still applies after the improvement round.
-[Reference benchmark](evidence/omlx-2026-12-16-sdk-11.3.12.json)
+## Submission schedule
+
+Checkpoint #2 closes **2026-12-22 23:59**. The final submission window runs
+from **2027-01-12 00:00** through **2027-01-19 23:59**. All times are Taipei
+(UTC+8). [Official schedule](https://www.hackquest.io/hackathons/2026-Bittensor-Global-Hackathon) ·
+[Schedule record as of 2026-12-16](evidence/phase-a-verification.json)
