@@ -2,6 +2,7 @@
 from urllib.parse import quote
 
 from .catalog import MIGRATION
+from .summary import review
 
 
 def export_sarif(report: dict, prefix: str = "") -> dict:
@@ -19,7 +20,7 @@ def export_sarif(report: dict, prefix: str = "") -> dict:
         relative = prefix + hit["path"]
         results.append({
             "ruleId": rule["id"],
-            "level": "warning",
+            "level": "warning" if review(hit) else "error",
             "message": {"text": hit["guidance"]},
             "locations": [{"physicalLocation": {
                 "artifactLocation": {"uri": quote(relative, safe="/")},
