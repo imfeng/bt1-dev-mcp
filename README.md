@@ -8,6 +8,9 @@ We hand-labelled direct legacy Subtensor read and write calls in Python,
 including example and mock clients. The scanner now finds the RaoFoundation
 template's inherited `serve_axon` and `set_weights` calls. Counts are
 **TP / FP / FN**. Recall includes low-confidence review items.
+These five projects were also used to develop the rules, so treat this as a
+development-set result, not a blind test; a held-out evaluation on other
+subnets is planned.
 
 | Project | Pinned commit | Before | Now | Recall before → now | Precision before → now |
 | --- | --- | ---: | ---: | ---: | ---: |
