@@ -45,3 +45,17 @@ def test_invalid_manifest_is_incomplete(tmp_path):
     f.write_text("[project\n")
     report = scan_legacy_bt(str(f))
     assert report["errors"] and not report["findings"]
+
+def test_literal_install_and_manifest_locations(tmp_path):
+    (tmp_path / "Dockerfile").write_text(
+        'RUN ["python", "-m", "pip", "install", "bittensor==10.1", "bittensor-wallet==4"]\n'
+        'RUN ["echo", "bittensor==10.1"]\n'
+    )
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\ndescription="Example bittensor==10"\ndependencies=["bittensor==10"]\n'
+        '[project.optional-dependencies]\nlegacy=["bittensor==10"]\n'
+    )
+    hits = scan_legacy_bt(str(tmp_path))["findings"]
+    assert [(h["path"], h["line"]) for h in hits] == [
+        ("Dockerfile", 1), ("Dockerfile", 1), ("pyproject.toml", 3), ("pyproject.toml", 5)
+    ]

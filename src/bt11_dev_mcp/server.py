@@ -38,7 +38,7 @@ def _within_workspace(path: str | Path) -> Path:
 
 @mcp.tool(annotations=READ_ONLY)
 def scan_legacy_bt(path: str, max_files: int = 5000, max_findings: int = 2000) -> dict:
-    """Scan Python and shell files for legacy Bittensor usage."""
+    """Scan source, dependency files, Dockerfiles and READMEs for legacy Bittensor usage."""
     target = Path(path).expanduser()
     if not target.is_absolute() and os.environ.get("BT11_WORKSPACE"):
         target = _workspace() / target
@@ -65,7 +65,7 @@ async def localnet_up(real_blocks: bool = False) -> dict:
 
 @mcp.tool(annotations=LOCAL_WRITE)
 async def localnet_seed_subnet(confirm: bool = False, timeout: int | None = None) -> dict:
-    """Fund and register local development wallets after explicit confirmation."""
+    """Fund and register local roles and stake the disposable validator after explicit confirmation."""
     if confirm is not True:
         raise ValueError("Confirm seeding the disposable local chain.")
     return await _localnet(mutate=True).seed(timeout)

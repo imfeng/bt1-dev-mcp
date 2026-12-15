@@ -92,3 +92,31 @@ bt.Subtensor.add_args(parser)
         "symbol:axon", "symbol:dendrite", "symbol:logging", "read:get_balance",
         "symbol:add_args", "symbol:weight_utils", "symbol:logging"
     ]
+
+def test_class_fields_overrides_and_nested_strings(tmp_path):
+    (tmp_path / "base.py").write_text("""import bittensor as bt
+class Parent:
+    rpc = bt.Subtensor()
+    def __init__(self, wire: Optional["bt.Subtensor"]):
+        self.api = wire
+""")
+    (tmp_path / "run.py").write_text("""from base import Parent
+class Client(Parent):
+    def run(self):
+        self.api.get_current_block()
+        self.rpc.set_weights(w,n,u,v)
+class Store(Parent):
+    rpc = db
+    def run(self):
+        self.rpc.set_weights(w,n,u,v)
+class Rebound:
+    def __init__(self):
+        import bittensor as bt
+        self.subtensor = bt.Subtensor()
+        self.subtensor = db
+    def run(self):
+        self.subtensor.get_balance(addr)
+""")
+    result = scan_legacy_bt(str(tmp_path))
+    assert not result["errors"]
+    assert [(f["line"], f["confidence"]) for f in result["findings"]] == [(4, "high"), (5, "high")]

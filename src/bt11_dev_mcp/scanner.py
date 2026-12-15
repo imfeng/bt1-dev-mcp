@@ -157,6 +157,10 @@ class Scanner(ast.NodeVisitor):
         value = self.value(node.value)
         for target in node.targets:
             self.bind(target, value)
+            if (self.discovered is not None and isinstance(target, ast.Attribute)
+                    and isinstance(target.value, ast.Name) and target.value.id == "self"
+                    and not value and not (isinstance(node.value, ast.Constant) and node.value.value is None)):
+                self.discovered.pop(target.attr, None)
 
     def visit_AnnAssign(self, node):
         self.visit(node.annotation)
@@ -172,7 +176,10 @@ class Scanner(ast.NodeVisitor):
                 return None
         if isinstance(node, ast.Subscript) and ast.unparse(node.value).split(".")[-1] in (
                 "Optional", "Union", "Annotated"):
-            node = node.slice.elts[0] if isinstance(node.slice, ast.Tuple) else node.slice
+            args = node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
+            if ast.unparse(node.value).split(".")[-1] == "Annotated":
+                args = args[:1]
+            return next((v for arg in args if (v := self.annotation(arg))), None)
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
             return self.annotation(node.left) or self.annotation(node.right)
         if _sdk_client(self.qualified(node)):
@@ -259,7 +266,11 @@ class Scanner(ast.NodeVisitor):
         self.fields = known.copy()
         for statement in node.body:
             if isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name):
-                self.fields[statement.target.id] = self.annotation(statement.annotation)
+                self.fields[statement.target.id] = self.annotation(statement.annotation) or self.value(statement.value)
+            elif isinstance(statement, ast.Assign):
+                for target in statement.targets:
+                    if isinstance(target, ast.Name):
+                        self.fields[target.id] = self.value(statement.value)
         for statement in sorted(node.body, key=lambda s: getattr(s, "name", None) != "__init__"):
             self.visit(statement)
             # Optional clients often get reset to None in an exception branch.
@@ -333,7 +344,7 @@ def _shell_findings(code):
             for token in tokens:
                 flag = token.split("=", 1)[0]
                 if ("cli", flag) in flags:
-                    findings.append({**RULES["cli", flag], "line": lineno,
+                    findings.append({**RULES["cli", flag], "line": lineno, "confidence": "high",
                                      "column_utf8": len(text[:text.index(flag)].encode()) + 1})
         else:
             yield from findings
@@ -341,7 +352,7 @@ def _shell_findings(code):
 
 
 def scan_legacy_bt(path: str, max_files: int = 5000, max_findings: int = 2000) -> dict:
-    """Scan Python and straightforward shell scripts, reporting incomplete coverage."""
+    """Check source, dependencies and documented commands without executing them."""
     if not 1 <= max_files <= 50_000 or not 1 <= max_findings <= 20_000:
         raise ValueError("Invalid scan limits")
     root = Path(path).expanduser().resolve(strict=True)

@@ -85,6 +85,7 @@ def project_dependencies(data):
 
 def project_hits(code):
     lines = code.splitlines()
+    used = set()
     for name, spec, entry in project_dependencies(tomllib.loads(code)):
         package = dependency(name, spec)
         if not package:
@@ -93,11 +94,18 @@ def project_hits(code):
             if raw.lstrip().startswith("#"):
                 continue
             if entry is not None:
-                offset = raw.find(entry)
+                # Match complete dependency literals, once per occurrence. Descriptions
+                # and other project metadata can contain the very same example.
+                if re.match(r"^\s*(?:description|name|readme)\s*=", raw):
+                    continue
+                literal = re.compile(rf"""(['"])({re.escape(entry)})\1""")
+                offset = next((m.start(2) for m in literal.finditer(raw)
+                               if (line, m.start(2)) not in used), -1)
             else:
                 match = re.match(rf"""^\s*['"]?({re.escape(name)})['"]?\s*=""", raw)
                 offset = match.start(1) if match and spec in raw else -1
-            if offset >= 0:
+            if offset >= 0 and (line, offset) not in used:
+                used.add((line, offset))
                 yield line, raw, offset, "dependency", package
                 break
 
@@ -115,6 +123,15 @@ def text_hits(kind, code, cli_rules):
         text = text.removesuffix("\\")
         if kind in {"requirements", "docker"}:
             install = INSTALL.search(text)
+            # Docker's exec form preserves argument boundaries as a JSON array.
+            if kind == "docker" and re.match(r"^\s*RUN\s+\[", text, re.I):
+                try:
+                    argv = json.loads(text[text.index("["):])
+                except ValueError:
+                    argv = []
+                if isinstance(argv, list) and all(isinstance(arg, str) for arg in argv):
+                    if INSTALL.search(" ".join(argv)):
+                        install = re.search(r'"(?:install|add)"\s*,', text)
             if kind == "requirements" or installing or install:
                 start = install.end() if install else 0
                 for match in TOKEN.finditer(text, start):
