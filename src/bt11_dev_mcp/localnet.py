@@ -201,13 +201,15 @@ class Localnet:
         while await client.finalized_block() < 2:
             await asyncio.sleep(0.5)
 
-        async def send(step, intent, signer, **options):
-            result = await client.execute(intent, signer, **options)
+        def record(step, result):
             with (state / "steps.jsonl").open("a", encoding="utf-8") as log:
                 log.write(json.dumps({"step": step, "success": result.success,
                                       "extrinsic_id": result.extrinsic_id,
                                       "outcome_unknown": bool(result.data.get("submission_outcome_unknown"))}) + "\n")
             return result.raise_for_failure()
+
+        async def send(step, intent, signer, **options):
+            return record(step, await client.execute(intent, signer, **options))
 
         alice = Keypair.create_from_uri("//Alice")
         cost = await client.read("subnet_registration_cost")
@@ -235,12 +237,27 @@ class Localnet:
         for role in ("validator", "miner"):
             wallet = wallets[role]
             burn = await client.read("burn", netuid=netuid)
+            cap = bt.Balance.from_rao(burn.rao + burn.rao // 20)
             balance = await client.balances.get(wallet.coldkeypub.ss58_address)
-            if balance.tao <= burn.tao + 5:
+            if balance.tao <= cap.tao + 5:
                 await send(f"top up {role}", bt.Transfer(
-                    dest_ss58=wallet.coldkeypub.ss58_address, amount_tao=burn.tao + 10,
+                    dest_ss58=wallet.coldkeypub.ss58_address, amount_tao=cap.tao + 10,
                 ), alice)
-            await send(f"register {role}", bt.BurnedRegister(netuid=netuid), wallet)
+            policy = await client.read("collateral_policy", netuid=netuid)
+            if policy["lock_share"] == 0:
+                # The managed fixture only burns disposable dev funds in this
+                # branch. Use the capped runtime call to avoid Shield expiry.
+                call = bt.calls.SubtensorModule.register_limit(
+                    netuid=netuid, hotkey=wallet.hotkey.ss58_address, limit_price=cap.rao,
+                )
+                key = wallet.coldkey
+                unsigned = await client.prepare_call(
+                    call, address=key.ss58_address, crypto_type=key.crypto_type,
+                )
+                result = await client.submit_signature(unsigned, key.sign(unsigned.payload))
+                record(f"register {role} (capped dev burn)", result)
+            else:
+                await send(f"register {role}", bt.BurnedRegister(netuid=netuid, max_burn_tao=cap), wallet)
         graph = await client.subnets.metagraph(netuid=netuid, commitments=False)
         roles = {}
         for role, wallet in wallets.items():
