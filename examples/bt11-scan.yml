@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the scanner
-        run: python -m pip install git+https://github.com/imfeng/bt1-dev-mcp.git@9359d088b5c88f018d08088c3404475f88bb0c4e
+        run: python -m pip install git+https://github.com/imfeng/bt1-dev-mcp.git@654ad9e253b62aacf0e3dcdc8b4f25bd5abb0ad3
       - name: Check the checkout
         id: scan
         run: bt11 scan . --format sarif --check > "$RUNNER_TEMP/bt11.sarif"

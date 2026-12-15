@@ -21,5 +21,5 @@ Sleep 400ms
 Show
 Type "cat legacy.txt"
 Enter
-Wait+Screen@8s /BT-1/
+Wait+Screen@8s /bt11-dev-mcp/
 Sleep 3s

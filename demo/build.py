@@ -14,7 +14,7 @@ SCENES = (
     ("legacy", 20, "This validator was written for Bittensor version ten. "
      "Its constructor takes a config object, its metagraph is read from the client directly, "
      "and the weights method takes a wallet. The lines still look plausible to a coding assistant. "
-     "BT one shows where the old interface is still in use."),
+     "B T eleven dev M C P shows where the old interface is still in use."),
     ("mcp", 35, "Here we call the actual M C P server over standard input and output. "
      "It follows the validator's client inside the class and reports five findings with line numbers. "
      "The migration rule points to Set Weights. The API lookup reads the schema from the installed "

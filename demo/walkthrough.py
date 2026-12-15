@@ -25,7 +25,7 @@ EVIDENCE = ROOT / "evidence" / "omlx-2026-12-16-sdk-11.3.12.json"
 
 
 def heading(title, number):
-    print(f"\033[1;36mBT-1   /   {number:02d}   {title.upper()}\033[0m", flush=True)
+    print(f"\033[1;36mbt11-dev-mcp   /   {number:02d}   {title.upper()}\033[0m", flush=True)
     print()
 
 
