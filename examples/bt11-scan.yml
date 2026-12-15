@@ -1,0 +1,31 @@
+# Copy to .github/workflows/bt11-scan.yml in the subnet project.
+name: Bittensor migration scan
+on: [push, pull_request]
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install the scanner
+        run: python -m pip install git+https://github.com/imfeng/bt1-dev-mcp.git@9359d088b5c88f018d08088c3404475f88bb0c4e
+      - name: Check the checkout
+        id: scan
+        run: bt11 scan . --format sarif --check > "$RUNNER_TEMP/bt11.sarif"
+      - name: Upload results even when the scan finds legacy calls
+        if: ${{ !cancelled() && (steps.scan.outcome == 'success' || steps.scan.outcome == 'failure') }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: ${{ runner.temp }}/bt11.sarif
+          category: bt11-dev-mcp
