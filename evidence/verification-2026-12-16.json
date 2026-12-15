@@ -1,0 +1,309 @@
+{
+  "date": "2026-12-16",
+  "sdk": {
+    "previous": "11.3.7",
+    "verified": "11.3.12",
+    "sources": [
+      "https://pypi.org/project/bittensor/11.3.12/",
+      "https://www.bittensor.com/docs/migration"
+    ],
+    "checks": [
+      "SetWeights accepts a UID-to-weight mapping or parallel lists.",
+      "Legacy --wallet.name (root command) and --no-prompt are accepted.",
+      "SetSubnetIdentity takes identity fields directly.",
+      "BurnedRegister wraps register_limit and requires MEV Shield.",
+      "Subtensor.execute includes shielded and proxied_carrier."
+    ]
+  },
+  "quickstart": {
+    "python": "3.12",
+    "uv_cache": "empty at start",
+    "elapsed_seconds": 20.53,
+    "git_source": "Local Git URL supplied to uvx before publication. Git clone used a scoped URL rewrite.",
+    "verified_commit": "0b7801e136f56980d64ea8472a710d595ca023d2",
+    "steps": [
+      {
+        "command": "git clone https://github.com/imfeng/bt1-dev-mcp.git",
+        "seconds": 0.271
+      },
+      {
+        "command": "uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 scan examples/legacy_subnet.py",
+        "seconds": 19.238,
+        "result": {
+          "sdk_version": "11.3.12",
+          "files": 1,
+          "findings": [
+            {
+              "path": "legacy_subnet.py",
+              "id": "symbol:AsyncSubtensor",
+              "legacy": "AsyncSubtensor",
+              "operation": "Subtensor",
+              "guidance": "Use async with bt.Subtensor(network) as client.",
+              "source": "https://www.bittensor.com/docs/migration",
+              "sdk_version": "11.3.12",
+              "line": 3,
+              "column_utf8": 1
+            },
+            {
+              "path": "legacy_subnet.py",
+              "id": "constructor:config",
+              "legacy": "config",
+              "operation": "Subtensor",
+              "guidance": "Pass network explicitly and move script config outside the SDK.",
+              "source": "https://www.bittensor.com/docs/migration",
+              "sdk_version": "11.3.12",
+              "line": 9,
+              "column_utf8": 33
+            },
+            {
+              "path": "legacy_subnet.py",
+              "id": "read:metagraph",
+              "legacy": "metagraph",
+              "operation": "metagraph",
+              "guidance": "Use client.subnets.metagraph(netuid=...) for typed per-neuron records. client.read returns a wire-shaped dictionary.",
+              "source": "https://www.bittensor.com/docs/migration",
+              "sdk_version": "11.3.12",
+              "line": 12,
+              "column_utf8": 17
+            },
+            {
+              "path": "legacy_subnet.py",
+              "id": "write:set_weights",
+              "legacy": "set_weights",
+              "operation": "SetWeights",
+              "guidance": "Use parallel uids and weights lists, or weights={uid: weight} with uids omitted. Check version_key and let the intent select plain vs timelocked submission.",
+              "source": "https://www.bittensor.com/docs/migration",
+              "sdk_version": "11.3.12",
+              "line": 13,
+              "column_utf8": 9
+            },
+            {
+              "path": "legacy_subnet.py",
+              "id": "read:get_balance",
+              "legacy": "get_balance",
+              "operation": "balance",
+              "guidance": "client.balances.get(address)",
+              "source": "https://www.bittensor.com/docs/migration",
+              "sdk_version": "11.3.12",
+              "line": 19,
+              "column_utf8": 22
+            }
+          ],
+          "errors": [],
+          "truncated": false
+        }
+      },
+      {
+        "command": "uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 scan examples/migrated_subnet.py",
+        "seconds": 0.524,
+        "result": {
+          "sdk_version": "11.3.12",
+          "files": 1,
+          "findings": [],
+          "errors": [],
+          "truncated": false
+        }
+      },
+      {
+        "command": "uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 rule write:set_weights",
+        "seconds": 0.502,
+        "result": [
+          {
+            "id": "write:set_weights",
+            "legacy": "set_weights",
+            "operation": "SetWeights",
+            "guidance": "Use parallel uids and weights lists, or weights={uid: weight} with uids omitted. Check version_key and let the intent select plain vs timelocked submission.",
+            "source": "https://www.bittensor.com/docs/migration",
+            "sdk_version": "11.3.12"
+          }
+        ]
+      }
+    ],
+    "platform": "macOS arm64",
+    "prerequisites": "Git, uv and Python 3.12 available",
+    "uv_version": "0.12.5"
+  },
+  "editor_launches": {
+    "Claude Code": {
+      "launch_args": [
+        "--python",
+        "3.12",
+        "--from",
+        "git+https://github.com/imfeng/bt1-dev-mcp.git",
+        "bt11-dev-mcp"
+      ],
+      "server": "bt11-dev-mcp",
+      "sdk": "11.3.12",
+      "workspace_scan_findings": [
+        "symbol:AsyncSubtensor"
+      ],
+      "tools": [
+        "generate_v11_scaffold",
+        "localnet_inspect_metagraph",
+        "localnet_reset",
+        "localnet_seed_subnet",
+        "localnet_up",
+        "lookup_migration_rule",
+        "lookup_v11_api",
+        "scan_legacy_bt"
+      ],
+      "native_client": {
+        "version": "2.1.347",
+        "result": "claude mcp get bt11 reported Connected",
+        "source": "published Git default branch"
+      },
+      "tool_call_source": "local Git URL before publication"
+    },
+    "Cursor": {
+      "launch_args": [
+        "--python",
+        "3.12",
+        "--from",
+        "git+https://github.com/imfeng/bt1-dev-mcp.git",
+        "bt11-dev-mcp"
+      ],
+      "server": "bt11-dev-mcp",
+      "sdk": "11.3.12",
+      "workspace_scan_findings": [
+        "symbol:AsyncSubtensor"
+      ],
+      "tools": [
+        "generate_v11_scaffold",
+        "localnet_inspect_metagraph",
+        "localnet_reset",
+        "localnet_seed_subnet",
+        "localnet_up",
+        "lookup_migration_rule",
+        "lookup_v11_api",
+        "scan_legacy_bt"
+      ],
+      "native_client": {
+        "version": "cursor-agent 2.0.21",
+        "result": "mcp list-tools returned 8 tools from the project config",
+        "source": "published Git default branch"
+      },
+      "tool_call_source": "local Git URL before publication"
+    },
+    "VS Code": {
+      "launch_args": [
+        "--python",
+        "3.12",
+        "--from",
+        "git+https://github.com/imfeng/bt1-dev-mcp.git",
+        "bt11-dev-mcp"
+      ],
+      "server": "bt11-dev-mcp",
+      "sdk": "11.3.12",
+      "workspace_scan_findings": [
+        "symbol:AsyncSubtensor"
+      ],
+      "tools": [
+        "generate_v11_scaffold",
+        "localnet_inspect_metagraph",
+        "localnet_reset",
+        "localnet_seed_subnet",
+        "localnet_up",
+        "lookup_migration_rule",
+        "lookup_v11_api",
+        "scan_legacy_bt"
+      ],
+      "native_client": {
+        "version": "1.151.0",
+        "result": "Local harness initialized bt11-dev-mcp over stdio and discovered 8 tools",
+        "source": "published Git default branch"
+      },
+      "tool_call_source": "local Git URL before publication"
+    }
+  },
+  "tests": {
+    "macos": {
+      "command": "BT11_RUN_LOCALNET=1 python -m pytest -q",
+      "result": "46 passed in 62.57s (0:01:02)",
+      "covers": [
+        "fast-block Docker seeding and real-block Docker startup",
+        "official node live benchmark reads",
+        "simnet adapter",
+        "generated scoring and weights preview"
+      ],
+      "retry_note": "An initial run overlapped other Docker fixtures. Docker reported an out-of-memory event. Final run used one fixture at a time."
+    },
+    "linux": {
+      "architecture": "arm64",
+      "commands": [
+        "python -m pip install '.[test]'",
+        "python -m pytest -q -m 'not localnet'"
+      ],
+      "matrix": {
+        "3.11": [
+          "Python 3.11.18",
+          "43 passed, 1 skipped, 2 deselected in 2.02s"
+        ],
+        "3.12": [
+          "Python 3.12.16",
+          "43 passed, 1 skipped, 2 deselected in 2.30s"
+        ]
+      },
+      "skip_reason": "simnet is optional and absent in clean CI environments"
+    }
+  },
+  "localnet": {
+    "image": "ghcr.io/raofoundation/subtensor-localnet:devnet",
+    "verified_image_digest": "sha256:6ec3e06d1b663585b5dae667a3c0b384fe1e532ee7cb05f6f3e90a34e7d932c4",
+    "fast_blocks": true,
+    "seeded_uids": {
+      "owner": 0,
+      "validator": 1,
+      "miner": 2
+    },
+    "registration": "Capped prepared dev calls only for the managed zero-collateral fixture",
+    "benchmark": "omlx-2026-12-16-sdk-11.3.12.json"
+  },
+  "walkthrough": {
+    "command": "python demo/walkthrough.py verify",
+    "result": [
+      "$ bt11 localnet up",
+      "  ghcr.io/raofoundation/subtensor-localnet:devnet",
+      "  RPC ready / fast blocks: True",
+      "",
+      "$ bt11 localnet seed",
+      "  subnet 2 activated",
+      "  registered owner     UID 0",
+      "  registered validator UID 1",
+      "  registered miner     UID 2",
+      "",
+      "$ bt11 localnet inspect 2",
+      "  metagraph block 65  /  UIDs [0, 1, 2]",
+      "Migration scan   legacy 5 findings / v11 0",
+      "$ bt11 scaffold ./subnet",
+      "  SDK 11.3.12 / 6 files",
+      "",
+      "$ python miner.py --netuid NETUID --hotkey MINER_HOTKEY",
+      "  Registered miner UID 2",
+      "",
+      "$ python validator.py --netuid NETUID --miner-hotkey MINER_HOTKEY",
+      "  {\"uid\": 2, \"score\": 1.0}",
+      "",
+      "$ python intent.py --netuid NETUID --uid MINER_UID --wallet-path WALLET_PATH",
+      "  SetWeights preview returned / no signature requested",
+      "  Migrated v10 example also passed metagraph and preview checks",
+      "",
+      "$ python -m pytest -q",
+      "  2 passed in 0.02s"
+    ],
+    "original_video": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "width": 1920,
+          "height": 1080
+        },
+        {}
+      ],
+      "format": {
+        "duration": "165.021354"
+      }
+    }
+  },
+  "project_started": "2026-12-01 45ff20d"
+}

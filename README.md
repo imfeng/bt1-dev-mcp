@@ -40,9 +40,13 @@ uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 rule
 
 The legacy example should report a `write:set_weights` finding, the migrated
 one should report zero findings, and the rule should show the pinned replacement.
+The run took 20.53 seconds on macOS with uv and Python already available, an
+empty uv cache, and the local Git revision used before publication.
+[Quickstart evidence](evidence/verification-2026-12-16.json)
 
 For development or the Docker walkthrough, install into a virtual environment
-from the project root. The package supports Python 3.11–3.14 on macOS and Linux.
+from the project root. The commands below use Python 3.12.
+[macOS and Linux verification](evidence/verification-2026-12-16.json)
 
 ```sh
 uv venv --python 3.12
@@ -73,7 +77,8 @@ bt11 scan . --format sarif > bt11.sarif
 
 SARIF includes repository-relative paths, line locations and migration guidance.
 Add `--check` when findings or incomplete coverage should fail the check.
-[GitHub SARIF reference](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support)
+[GitHub SARIF reference](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support) ·
+[Exit-code tests](tests/test_sarif.py)
 
 ## Connect an editor
 
@@ -86,7 +91,7 @@ Run from the workspace root. Confirm the connection with `claude mcp get bt11`.
 [Claude Code MCP guide](https://code.claude.com/docs/en/mcp)
 
 ```sh
-claude mcp add --scope local --transport stdio --env "BT11_WORKSPACE=$PWD" bt11 -- \
+claude mcp add --scope local --transport stdio bt11 --env "BT11_WORKSPACE=$PWD" -- \
   uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11-dev-mcp
 ```
 
@@ -110,9 +115,11 @@ Save this in `.cursor/mcp.json` at the workspace root, then enable **bt11** unde
 
 ### VS Code
 
-Save this in `.vscode/mcp.json` at the workspace root. Select **Start** above
-the server entry and trust the server if prompted.
-[VS Code MCP configuration](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+For the editor-managed MCP connection, save this in `.vscode/mcp.json` at the
+workspace root. Select the **Local** harness in Chat, then choose **Start**
+above the server entry. VS Code may prompt you to trust the workspace. For
+the native Copilot harness, use its portable `.mcp.json` format.
+[VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
 
 ```json
 {
@@ -149,7 +156,7 @@ CLI for long Docker operations if your MCP client has a shorter timeout.
 
 ## Demo on a disposable localnet
 
-Watch the [2:45 demo](https://github.com/imfeng/bt1-dev-mcp/releases/download/v0.1.0/bt1-demo.mp4) ([repository copy](demo/bt1-demo.mp4)), or reproduce the migration fixture,
+Watch the [original demo](https://github.com/imfeng/bt1-dev-mcp/releases/download/v0.1.0/bt1-demo.mp4) ([repository copy](demo/bt1-demo.mp4)), or reproduce the migration fixture,
 worker scoring and transaction preview in one run after installation.
 
 ```sh
@@ -190,43 +197,44 @@ fixture for exercising chain integration and app scoring. It uses localhost HTTP
 networking are separate runtime concerns.
 
 The node is the official `ghcr.io/raofoundation/subtensor-localnet:devnet` image.
-Each workspace uses a separate Docker bridge to isolate the image's local peer
-discovery, and publishes websocket port 9944 to loopback port 19944. To change
-the host port, pass `--port` immediately after `localnet` and use the reported
-endpoint in the scaffold. Use `bt11 localnet reset --yes` to discard the managed
-chain, then `bt11 localnet up --real-blocks` for 12-second blocks. The seed
-timeout defaults to 180 seconds with fast blocks and 600 seconds with real
-blocks. Use `--timeout` to override it. The rolling image digest used for this
-prototype on 2026-12-01 was
-`sha256:90eaa14cfa40ce0d5cf383ee8377acc91defdaf6b5d3982a7db1cf04148ffae8`.
+Each workspace uses a separate Docker bridge to isolate peer discovery. For a
+custom loopback port, pass `--port` immediately after `localnet` and use the
+reported endpoint in the scaffold. Use `bt11 localnet reset --yes` to discard
+the managed chain, then `bt11 localnet up --real-blocks` to start one with the
+official block interval. Pass `--timeout` to override the seed timeout.
+On a fresh setup, `bt11 localnet up` pulls the image if it is missing.
+With an older cached image, run
+`docker pull ghcr.io/raofoundation/subtensor-localnet:devnet` to refresh the tag.
+The [verification artifact](evidence/verification-2026-12-16.json) records
+the digest used for this prototype.
 [Official localnet guide](https://www.bittensor.com/docs/guides/local-development)
 
 Seeding uses dev Alice to fund disposable owner, validator and miner wallets.
 It activates the subnet after the runtime's delay and verifies each UID in the
-metagraph. On a managed fixture with a zero collateral lock share, it submits
-the generated burn-only registration call directly, avoiding an observed Shield
-carrier expiry on fast blocks. When the lock share is nonzero it uses the SDK
-`BurnedRegister` intent with its required Shield routing. The seed tool targets
+metagraph. On the managed fixture with a zero collateral lock share, it signs
+the capped `register_limit` call for the disposable wallet. This lets the
+fixture seed when its Shield carrier fails to deliver the inner call in time.
+With a nonzero lock share the tool uses the SDK `BurnedRegister` intent and
+its required Shield routing. The seed tool targets
 only the workspace-owned Docker node. If seeding stops, inspect `steps.jsonl`
 under the local state directory. A completed seed returns the existing receipt.
 An incomplete seed is fenced from replay until the fixture is reset. Wallets
 remain in the ignored local state directory after reset, for inspection.
 [BurnedRegister](https://www.bittensor.com/docs/tx/burned-register) · [Collateral policy](https://www.bittensor.com/docs/query/collateral-policy)
 
-### Test with Docker or simnet
+### Develop against Docker or simnet
+
+Run the full local suite with Docker and the optional simnet dependency installed.
 
 ```sh
-BT11_RUN_LOCALNET=1 pytest -q
-uv pip install 'bittensor-simnet @ git+https://github.com/sontrh/simnet@9ebb92cb41e8d11b3b69e90a37fa2379ac0b8c82'
-pytest -q tests/test_simnet.py
+BT11_RUN_LOCALNET=1 python -m pytest -q
 ```
 
-The Docker integration checks fixture creation, seeding, metagraph, generated
-miner and validator, weights preview, and real-block startup. The optional
-simnet test injects its substrate into the same generated SDK helper for a
-registration lookup. Coverage depends on simnet's runtime implementation.
-For example, the tested commit does not provide the SDK's `SubnetState` map.
-[simnet repository](https://github.com/sontrh/simnet)
+The in-process simnet test covers the generated miner's SDK registration lookup.
+The Docker integration covers a real node, seeding, metagraph, generated miner
+and validator, weights preview, and real-block startup. The
+[development guide](docs/development.md) shows when to use each backend and how
+to add a scanner rule.
 
 ## Benchmark
 
@@ -248,9 +256,9 @@ cases, it also verifies the matching reference operation against the Docker
 fixture. The harness uses parsed syntax and trusted read operations only.
 This measures catalog grounding on this corpus and model.
 
-| 2026-12-01 oMLX, `deepseek-v41-abliterated` | Task only | With MCP lookups |
+| 2026-12-16 Mac Studio oMLX, `deepseek-v41-abliterated` | Task only | With MCP lookups |
 | --- | ---: | ---: |
-| Compiles as a Python expression | 24/28 | 28/28 |
+| Compiles as a Python expression | 23/28 | 28/28 |
 | Meets the pinned API contract | 1/28 | 27/28 |
 | Meets a contract backed by a live localnet read | 0/9 | 9/9 |
 | Request errors | 0 | 0 |
@@ -258,16 +266,19 @@ This measures catalog grounding on this corpus and model.
 The transcript carries the corpus hash, rubric version, parameters, answers
 and scores. Rubric v2 accepts both implicit and explicit references to the
 wallet’s default root-registration hotkey. AST equivalence remains limited
-to vetted forms. [Rubric v2 run](evidence/omlx-rubric-v2.json) ·
-[Original run](evidence/omlx-2026-12-01.json)
+to vetted forms. [SDK 11.3.12 run](evidence/omlx-2026-12-16-sdk-11.3.12.json) ·
+[Prior SDK 11.3.7 run](evidence/omlx-rubric-v2.json)
 
 ## Sources and disclosure
 
 The legacy test snippets were authored for this entry using the SDK 10.3.1
-wheel's `bittensor/core/subtensor.py` signatures. The v11 wheel's runtime
-catalog, namespace stubs and executor were checked against the official
-migration docs. The wheel is authoritative when its callable surface differs
-from the live docs. [SDK 10.3.1](https://pypi.org/project/bittensor/10.3.1/) ·
+wheel's `bittensor/core/subtensor.py` signatures. The v11 wheel's runtime catalog, namespace stubs and executor were
+checked against the official migration docs. SDK 11.3.12 updates the pinned
+executor signature and requires capped, Shield-routed paid registration via
+the intent. The scanner now describes both `SetWeights` argument shapes and
+flags legacy subnet identity calls. The wheel is authoritative when its
+callable surface differs from the live docs.
+[Verification](evidence/verification-2026-12-16.json) · [SDK 10.3.1](https://pypi.org/project/bittensor/10.3.1/) ·
 [SDK 11.3.12](https://pypi.org/project/bittensor/11.3.12/) ·
 [Migration guide](https://www.bittensor.com/docs/migration) ·
 [SDK guide](https://www.bittensor.com/docs/sdk) ·
