@@ -20,7 +20,7 @@ from .localnet import Localnet
 SCORER_VERSION = 2
 
 PROMPT = (
-    "Target the Bittensor Python SDK exactly at 11.3.7. "
+    f"Target the Bittensor Python SDK exactly at {SDK}. "
     "Return one synchronous Python expression only. Use the names in the question "
     "and the existing variables bt (bittensor), client and wallet as applicable. "
     "Use keyword arguments for intent constructors. Do not emit imports, assignments, "
@@ -163,7 +163,7 @@ async def run(model: str, base_url: str, *, limit=28, concurrency=2, timeout=120
         }
     corpus = json.dumps([(case.id, case.question, case.answers) for case in cases], sort_keys=True)
     return {"sdk_version": SDK, "scorer_version": SCORER_VERSION, "model": model, "temperature": 0, "max_tokens": max_tokens,
-            "corpus_sha256": hashlib.sha256(corpus.encode()).hexdigest(),
+            "corpus_sha256": hashlib.sha256(corpus.encode()).hexdigest(), "system_prompt": PROMPT,
             "seconds": round(time.monotonic() - started, 1), "live_checks": verified,
             "summary": summary, "rows": rows}
 

@@ -32,7 +32,7 @@ def port():
 def test_scaffold_runs_its_own_tests(tmp_path):
     target = tmp_path / "subnet"
     result = generate_v11_scaffold(str(target))
-    assert result["sdk_version"] == "11.3.7"
+    assert result["sdk_version"] == "11.3.12"
     with pytest.raises(FileExistsError):
         generate_v11_scaffold(str(target))
     assert "2 passed" in command("-m", "pytest", "-q", cwd=target).stdout
@@ -53,7 +53,7 @@ def test_mcp_stdio_and_write_boundary(tmp_path):
                                  "localnet_inspect_metagraph", "localnet_reset"}
                 result = await session.call_tool("lookup_v11_api", {"query": "AddStake"})
                 assert not result.isError
-                assert json.loads(result.content[0].text)["sdk_version"] == "11.3.7"
+                assert json.loads(result.content[0].text)["sdk_version"] == "11.3.12"
                 result = await session.call_tool("generate_v11_scaffold", {"directory": "../escape"})
                 assert result.isError
                 result = await session.call_tool("generate_v11_scaffold", {"directory": "subnet"})

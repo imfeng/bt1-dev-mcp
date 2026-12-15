@@ -1,6 +1,8 @@
 """Versioned, original evaluation prompts derived from SDK migration surfaces."""
 from dataclasses import dataclass
 
+from .catalog import SDK
+
 
 @dataclass(frozen=True)
 class Case:
@@ -74,13 +76,13 @@ CASES = (
                 "bt.StartCall(netuid=netuid)"),
     intent_case("serve_axon", "ServeAxon", "Construct a chain advertisement intent replacing serve_axon. Use netuid, ip, port and leave all other parameters at defaults.",
                 "bt.ServeAxon(netuid=netuid, ip=ip, port=port)"),
-    intent_case("set_weights", "SetWeights", "Construct the v11.3.7 intent replacing set_weights with the supplied uids and weights lists. Use netuid and version_key as well.",
+    intent_case("set_weights", "SetWeights", f"Construct the v{SDK} intent replacing set_weights with the supplied uids and weights lists. Use netuid and version_key as well.",
                 "bt.SetWeights(netuid=netuid, uids=uids, weights=weights, version_key=version_key)"),
     intent_case("set_delegate_take", "SetTake", "Construct an intent replacing set_delegate_take that automatically chooses increase or decrease for the supplied float take.",
                 "bt.SetTake(take=take)"),
     Case("config", "Replace bt.Subtensor(config=config) with an explicit client constructor using the variable network directly.",
          ("bt.Subtensor(network=network)", "bt.Subtensor(network)"), "constructor:config", "Subtensor"),
-    Case("force-shield", "For an already constructed intent and wallet, call the v11.3.7 client's synchronous execute method and require Shield with no public fallback.",
+    Case("force-shield", f"For an already constructed intent and wallet, call the v{SDK} client's synchronous execute method and require Shield with no public fallback.",
          ("client.execute(intent, wallet, shielded=True)", "client.execute(intent=intent, wallet=wallet, shielded=True)"),
          "shield:mev_protection", "Subtensor.execute"),
 )

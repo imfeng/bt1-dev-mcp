@@ -1,4 +1,4 @@
-"""SDK 11.3.7 counterpart to legacy_subnet.py, with a read-only intent preview."""
+"""SDK 11.3.12 counterpart to legacy_subnet.py, with a read-only intent preview."""
 import bittensor as bt
 
 

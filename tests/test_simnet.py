@@ -25,9 +25,12 @@ def test_generated_miner_can_use_simnet():
             chain.advance(10)
             (await client.execute(bt.StartCall(netuid=netuid), owner)).raise_for_failure()
             assert await miner.registered_uid(client, netuid, account.hotkey_ss58) is None
-            (await client.execute(bt.BurnedRegister(
-                netuid=netuid, hotkey_ss58=account.hotkey_ss58,
-            ), account)).raise_for_failure()
+            # Seed simulator state through its legacy call handler. This is
+            # simnet setup only, with no real chain submission or SDK Shield.
+            registration = await chain.compose(bt.calls.SubtensorModule.burned_register(
+                netuid=netuid, hotkey=account.hotkey_ss58,
+            ))
+            (await chain.submit(registration, account.coldkey)).raise_for_failure()
             assert await miner.registered_uid(client, netuid, account.hotkey_ss58) == 1
 
     asyncio.run(check())

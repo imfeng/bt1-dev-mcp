@@ -6,7 +6,7 @@ from importlib.metadata import version
 import bittensor as bt
 from bittensor.executor import Executor
 
-SDK = "11.3.7"
+SDK = "11.3.12"
 MIGRATION = "https://www.bittensor.com/docs/migration"
 PYPI = f"https://pypi.org/project/bittensor/{SDK}/"
 
@@ -45,34 +45,35 @@ _RULES = [
     ("read", "get_delegate_take", "delegate_take", "client.read('delegate_take', hotkey_ss58=...)"),
     ("read", "weights", "weights", "client.weights.weights(netuid=...). Values are normalized proportions."),
     ("read", "bonds", "bonds", "client.weights.bonds(netuid=...). Values are normalized proportions."),
-    ("write", "transfer", "Transfer", "Plan and execute bt.Transfer(dest_ss58=..., amount_tao=...)."),
-    ("write", "add_stake", "AddStake", "Plan and execute bt.AddStake(netuid=..., hotkey_ss58=..., amount_tao=...). For limit orders use AddStakeLimit."),
-    ("write", "unstake", "RemoveStake", "Plan and execute bt.RemoveStake(netuid=..., hotkey_ss58=..., amount_alpha=...)."),
+    ("write", "transfer", "Transfer", "Plan and execute bt.Transfer(dest_ss58=..., amount_tao=...). For transfer_all=True use bt.TransferAll(dest_ss58=...)."),
+    ("write", "add_stake", "AddStake", "Plan and execute bt.AddStake(netuid=..., hotkey_ss58=..., amount_tao=...). For safe_staking use AddStakeLimit with limit_price_rao and allow_partial."),
+    ("write", "unstake", "RemoveStake", "Plan and execute bt.RemoveStake(netuid=..., hotkey_ss58=..., amount_alpha=...). For safe_unstaking use RemoveStakeLimit."),
     ("write", "move_stake", "MoveStake", "Plan and execute bt.MoveStake(...)."),
     ("write", "swap_stake", "SwapStake", "Plan and execute bt.SwapStake(...)."),
     ("write", "transfer_stake", "TransferStake", "Plan and execute bt.TransferStake(...)."),
     ("write", "unstake_all", "UnstakeAll", "Plan and execute bt.UnstakeAll(hotkey_ss58=...)."),
     ("write", "set_auto_stake", "SetAutoStake", "Plan and execute bt.SetAutoStake(netuid=..., hotkey_ss58=...)."),
-    ("write", "register", "BurnedRegister", "Use BurnedRegister for paid registration and review PowRegister for intentional proof-of-work."),
-    ("write", "burned_register", "BurnedRegister", "Plan and execute bt.BurnedRegister(netuid=...)."),
+    ("write", "register", "BurnedRegister", "Use the capped BurnedRegister intent for paid registration. Review PowRegister for intentional proof-of-work."),
+    ("write", "burned_register", "BurnedRegister", "Plan and execute bt.BurnedRegister(netuid=...). Use max_burn_tao to set an explicit cap. The SDK uses register_limit and requires Shield."),
     ("write", "register_subnet", "RegisterSubnet", "Plan and execute bt.RegisterSubnet(); get the assigned netuid from result.data."),
     ("write", "root_register", "RootRegister", "Plan and execute bt.RootRegister()."),
     ("write", "start_call", "StartCall", "Plan and execute bt.StartCall(netuid=...)."),
     ("write", "serve_axon", "ServeAxon", "Plan and execute bt.ServeAxon(netuid=..., ip=..., port=...)."),
-    ("write", "set_weights", "SetWeights", "Use separate uids and weights lists in 11.3.7. Check version_key and let the intent select plain vs timelocked submission."),
+    ("write", "set_weights", "SetWeights", "Use parallel uids and weights lists, or weights={uid: weight} with uids omitted. Check version_key and let the intent select plain vs timelocked submission."),
     ("write", "commit_weights", "CommitWeightHash", "For legacy salt commits use CommitWeightHash. Review protocol before migrating to CommitWeights."),
     ("write", "reveal_weights", "RevealWeights", "Use RevealWeights for legacy salt commits. Timelocked commits follow their own reveal flow."),
     ("write", "set_delegate_take", "SetTake", "Plan and execute bt.SetTake(take=...). Float means a fraction, integer means raw u16."),
+    ("write", "set_subnet_identity", "SetSubnetIdentity", "Plan and execute bt.SetSubnetIdentity(netuid=..., subnet_name=..., ...). Pass the identity fields directly."),
     ("write", "set_children", "SetChildren", "Plan and execute bt.SetChildren(netuid=..., children=...). Float shares are 0–1."),
     ("shield", "mev_protection", "Subtensor.execute", "Review the pinned executor's shielded keyword and per-intent behavior. Preserve explicit shielding where required."),
     ("shield", "mev_shield", "Subtensor.execute", "Use the pinned executor's shielded keyword in Python. Review requirements before changing behavior."),
     ("write", "mev_submit_encrypted", "Subtensor.submit_shielded", "Use client.submit_shielded(intent, wallet) for explicit shielding."),
-    ("cli", "--wallet.name", None, "Use --wallet or -w."),
+    ("cli", "--wallet.name", None, "Prefer --wallet or -w across commands. The root CLI also accepts --wallet.name."),
     ("cli", "--wallet.hotkey", None, "Use --wallet-hotkey or -H."),
     ("cli", "--wallet.path", None, "Use --wallet-path."),
     ("cli", "--subtensor.network", None, "Use --network or -n."),
     ("cli", "--subtensor.chain_endpoint", None, "Pass the websocket URL as --network."),
-    ("cli", "--no-prompt", None, "Use --yes or -y."),
+    ("cli", "--no-prompt", None, "Prefer --yes or -y. --no-prompt is also accepted as a compatibility alias."),
     ("cli", "--json-output", None, "Use --json."),
     ("cli", "--mev-protection", None, "Use --mev-shield. Review the intent's shielding requirements."),
     ("cli", "--no-mev-protection", None, "Review safety before opting out. The new CLI flag is --no-mev-shield."),

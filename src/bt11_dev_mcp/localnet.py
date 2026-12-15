@@ -178,11 +178,8 @@ class Localnet:
         while await client.finalized_block() < 2:
             await asyncio.sleep(0.5)
 
-        async def send(step, intent, signer, *, raw=False, **options):
-            if raw:
-                result = await client.submit_call(intent, signer, **options)
-            else:
-                result = await client.execute(intent, signer, **options)
+        async def send(step, intent, signer, **options):
+            result = await client.execute(intent, signer, **options)
             with (state / "steps.jsonl").open("a", encoding="utf-8") as log:
                 log.write(json.dumps({"step": step, "success": result.success,
                                       "extrinsic_id": result.extrinsic_id,
@@ -220,17 +217,7 @@ class Localnet:
                 await send(f"top up {role}", bt.Transfer(
                     dest_ss58=wallet.coldkeypub.ss58_address, amount_tao=burn.tao + 10,
                 ), alice)
-            policy = await client.read("collateral_policy", netuid=netuid)
-            if policy["lock_share"] == 0:
-                # Fresh owned Docker fixture, burn only. The shield carrier can
-                # race key rotation on fast blocks. Never retry an uncertain send.
-                call = bt.calls.SubtensorModule.burned_register(
-                    netuid=netuid, hotkey=wallet.hotkey.ss58_address,
-                )
-                await send(f"register {role} (burn only)", call, wallet,
-                           raw=True, shielded=False)
-            else:
-                await send(f"register {role}", bt.BurnedRegister(netuid=netuid), wallet)
+            await send(f"register {role}", bt.BurnedRegister(netuid=netuid), wallet)
         graph = await client.subnets.metagraph(netuid=netuid, commitments=False)
         roles = {}
         for role, wallet in wallets.items():

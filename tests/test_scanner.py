@@ -1,8 +1,12 @@
 from pathlib import Path
+import subprocess
+import sys
+
+import bittensor as bt
 
 import pytest
 
-from bt11_dev_mcp.catalog import RULES, lookup_migration_rule, lookup_v11_api
+from bt11_dev_mcp.catalog import RULES, _RULES, lookup_migration_rule, lookup_v11_api
 from bt11_dev_mcp.scanner import scan_legacy_bt
 
 # Original snippets adapted from the callable surface in the bittensor 10.3.1
@@ -33,6 +37,7 @@ LEGACY_METHODS = [
     ("burned_register(wallet, netuid)", "write:burned_register"),
     ("register_subnet(wallet)", "write:register_subnet"),
     ("set_weights(wallet, netuid, uids, weights)", "write:set_weights"),
+    ("set_subnet_identity(wallet, netuid, subnet_name='demo')", "write:set_subnet_identity"),
 ]
 
 
@@ -99,6 +104,7 @@ def test_incomplete_scans_are_explicit(tmp_path):
 
 
 def test_catalog_maps_every_rule_to_a_pinned_operation():
+    assert len(RULES) == len(_RULES), "Duplicate migration rule ID"
     for rule in RULES.values():
         assert lookup_migration_rule(rule["id"]) == [rule]
         if rule["operation"]:
@@ -107,3 +113,22 @@ def test_catalog_maps_every_rule_to_a_pinned_operation():
     assert "uids" in weights["input_schema"]["properties"]
     assert "shielded" in lookup_v11_api("Subtensor.execute")["matches"][0]["python"]
     assert lookup_v11_api("AsyncSubtensor")["total"] == 0
+
+
+def test_migration_guidance_matches_wheel_behavior():
+    weights = bt.SetWeights(netuid=1, weights={3: 0.5})
+    assert (weights.uids, weights.weights) == ([3], [0.5])
+    assert "uids omitted" in lookup_migration_rule("write:set_weights")[0]["guidance"]
+    assert "proxied_carrier" in lookup_v11_api("Subtensor.execute")["matches"][0]["python"]
+    assert bt.SetSubnetIdentity(netuid=1, subnet_name="demo").subnet_name == "demo"
+    registration = lookup_v11_api("BurnedRegister")["matches"][0]
+    assert ("SubtensorModule", "register_limit") in map(tuple, registration["wraps"])
+    assert bt.BurnedRegister.mev_shield_required
+
+    btcli = Path(sys.executable).with_name("btcli")
+    result = subprocess.run(
+        [str(btcli), "--wallet.name", "demo", "--no-prompt", "--version"],
+        check=True, capture_output=True, text=True, timeout=15,
+    )
+    assert result.stdout.strip() == "11.3.12"
+    assert "alias" in lookup_migration_rule("cli:--no-prompt")[0]["guidance"]
