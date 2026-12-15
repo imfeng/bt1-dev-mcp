@@ -3,7 +3,7 @@
 Built for **Bittensor Global Hackathon, Track 2**.
 
 A local migration and testing toolkit for Bittensor subnet developers moving
-from SDK v9/v10 to **11.3.7**. Find legacy calls, look up pinned replacements
+from SDK v9/v10 to **11.3.12**. Find legacy calls, look up pinned replacements
 inside an editor, and validate a working subnet fixture against an official
 Docker node. The scanner and catalog work offline after installation.
 
@@ -18,34 +18,52 @@ flowchart LR
     AgentTools --> Model["OpenAI-compatible backend"]
 ```
 
-## Install and try
+## Quickstart
 
-Use Python 3.11–3.14 on macOS or Linux. Docker is needed for the chain fixture.
-The checkout directory is the working directory for all commands below.
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git available,
+run this in any checkout to install and run the scanner in one command.
+Docker and credentials are optional for the quickstart.
+
+```sh
+uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 scan .
+```
+
+To try a known migration, clone the example and compare the two files.
+
+```sh
+git clone https://github.com/imfeng/bt1-dev-mcp.git
+cd bt1-dev-mcp
+uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 scan examples/legacy_subnet.py
+uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 scan examples/migrated_subnet.py
+uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11 rule write:set_weights
+```
+
+The legacy example should report a `write:set_weights` finding, the migrated
+one should report zero findings, and the rule should show the pinned replacement.
+
+For development or the Docker walkthrough, install into a virtual environment
+from the project root. The package supports Python 3.11–3.14 on macOS and Linux.
 
 ```sh
 uv venv --python 3.12
 source .venv/bin/activate
 uv pip install -e '.[test]'
-bt11 scan examples/legacy_subnet.py
-bt11 rule write:set_weights
-bt11 lookup SetWeights
-pytest -q
+python -m pytest -q
 ```
 
 With standard Python tooling, use `python3 -m venv .venv`, activate it,
-then run `python -m pip install -e '.[test]'`. You can also run from a checkout
-using `uvx --from . bt11 scan examples/legacy_subnet.py`.
+then run `python -m pip install -e '.[test]'`.
 
 `bt11 scan PATH --check` exits 1 for migration findings and 2 for incomplete
 scans. The report includes file, line, UTF-8 byte column, rule, and replacement.
-The 64 rules cover aliased imports, known SDK instances and common `self` fields,
+The rules cover aliased imports, known SDK instances and common `self` fields,
 legacy constructor and Shield keywords, and literal CLI flags in simple shell
 and Python subprocess calls. Dynamic imports, cross-file dataflow, complex
 shell expressions and runtime behavior require review. The scanner never
 imports the target project. Its catalog loads operation schemas and intent
 signatures from the installed wheel. For example, the pinned Python executor
-uses `shielded=`, and `SetWeights` takes separate UID and weight lists.
+uses `shielded=`, and `SetWeights` accepts parallel UID and weight lists or a
+UID-to-weight mapping.
 
 For code scanning, run from the repository root:
 
@@ -59,32 +77,61 @@ Add `--check` when findings or incomplete coverage should fail the check.
 
 ## Connect an editor
 
-**Codex**
+Open the repository you want to scan. If the editor cannot find `uvx`,
+replace the command with the absolute path printed by `command -v uvx`.
+
+### Claude Code
+
+Run from the workspace root. Confirm the connection with `claude mcp get bt11`.
+[Claude Code MCP guide](https://code.claude.com/docs/en/mcp)
 
 ```sh
-codex mcp add bt11 --env "BT11_WORKSPACE=$PWD" -- "$PWD/.venv/bin/bt11-dev-mcp"
+claude mcp add --scope local --transport stdio --env "BT11_WORKSPACE=$PWD" bt11 -- \
+  uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11-dev-mcp
 ```
 
-**Claude Code**
+### Cursor
 
-```sh
-claude mcp add --transport stdio bt11 --env "BT11_WORKSPACE=$PWD" -- "$PWD/.venv/bin/bt11-dev-mcp"
-```
-
-**Cursor**. Add this entry in `.cursor/mcp.json` in the project containing the
-installed checkout. For a different workspace, set `command` to the absolute
-path of the installed executable. [Cursor MCP configuration](https://cursor.com/docs/mcp)
+Save this in `.cursor/mcp.json` at the workspace root, then enable **bt11** under
+**Tools & MCP** in settings. [Cursor MCP configuration](https://cursor.com/docs/mcp)
 
 ```json
 {
   "mcpServers": {
     "bt11": {
       "type": "stdio",
-      "command": "${workspaceFolder}/.venv/bin/bt11-dev-mcp",
+      "command": "uvx",
+      "args": ["--python", "3.12", "--from", "git+https://github.com/imfeng/bt1-dev-mcp.git", "bt11-dev-mcp"],
       "env": {"BT11_WORKSPACE": "${workspaceFolder}"}
     }
   }
 }
+```
+
+### VS Code
+
+Save this in `.vscode/mcp.json` at the workspace root. Select **Start** above
+the server entry and trust the server if prompted.
+[VS Code MCP configuration](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
+
+```json
+{
+  "servers": {
+    "bt11": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--python", "3.12", "--from", "git+https://github.com/imfeng/bt1-dev-mcp.git", "bt11-dev-mcp"],
+      "env": {"BT11_WORKSPACE": "${workspaceFolder}"}
+    }
+  }
+}
+```
+
+### Codex
+
+```sh
+codex mcp add bt11 --env "BT11_WORKSPACE=$PWD" -- \
+  uvx --python 3.12 --from git+https://github.com/imfeng/bt1-dev-mcp.git bt11-dev-mcp
 ```
 
 Try this prompt with an agent in the checkout.
@@ -95,9 +142,8 @@ Try this prompt with an agent in the checkout.
 
 The server exposes `scan_legacy_bt`, `lookup_migration_rule`, `lookup_v11_api`,
 `generate_v11_scaffold`, `localnet_up`, `localnet_seed_subnet`,
-`localnet_inspect_metagraph`, and `localnet_reset`. Supply an absolute path for
-scans when the editor launches the server from a different directory. Workspace
-writes require `BT11_WORKSPACE`. Docker mutations over MCP additionally require
+`localnet_inspect_metagraph`, and `localnet_reset`. Relative scan paths use `BT11_WORKSPACE` when configured. Workspace writes
+require that variable. Docker mutations over MCP additionally require
 `BT11_MCP_LOCALNET_WRITE=1`. Seed and reset also take `confirm: true`. Use the
 CLI for long Docker operations if your MCP client has a shorter timeout.
 
@@ -222,7 +268,7 @@ wheel's `bittensor/core/subtensor.py` signatures. The v11 wheel's runtime
 catalog, namespace stubs and executor were checked against the official
 migration docs. The wheel is authoritative when its callable surface differs
 from the live docs. [SDK 10.3.1](https://pypi.org/project/bittensor/10.3.1/) ·
-[SDK 11.3.7](https://pypi.org/project/bittensor/11.3.7/) ·
+[SDK 11.3.12](https://pypi.org/project/bittensor/11.3.12/) ·
 [Migration guide](https://www.bittensor.com/docs/migration) ·
 [SDK guide](https://www.bittensor.com/docs/sdk) ·
 [Claude Code MCP guide](https://code.claude.com/docs/en/mcp)

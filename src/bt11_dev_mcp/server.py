@@ -7,14 +7,13 @@ from mcp.types import ToolAnnotations
 
 from .catalog import lookup_migration_rule, lookup_v11_api
 from .localnet import Localnet
-from .scanner import scan_legacy_bt
+from .scanner import scan_legacy_bt as scan
 from .scaffold import generate_v11_scaffold as generate
 
 mcp = FastMCP("bt11-dev-mcp", log_level="WARNING")
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 LOCAL_WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 
-mcp.tool(annotations=READ_ONLY)(scan_legacy_bt)
 mcp.tool(annotations=READ_ONLY)(lookup_migration_rule)
 mcp.tool(annotations=READ_ONLY)(lookup_v11_api)
 
@@ -35,6 +34,15 @@ def _within_workspace(path: str | Path) -> Path:
     if not target.is_relative_to(root) or target == root:
         raise ValueError("Use a path under BT11_WORKSPACE.")
     return target
+
+
+@mcp.tool(annotations=READ_ONLY)
+def scan_legacy_bt(path: str, max_files: int = 5000, max_findings: int = 2000) -> dict:
+    """Scan Python and shell files for legacy Bittensor usage."""
+    target = Path(path).expanduser()
+    if not target.is_absolute() and os.environ.get("BT11_WORKSPACE"):
+        target = _workspace() / target
+    return scan(str(target), max_files=max_files, max_findings=max_findings)
 
 
 @mcp.tool(annotations=LOCAL_WRITE)

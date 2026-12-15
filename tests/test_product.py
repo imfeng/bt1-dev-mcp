@@ -39,6 +39,8 @@ def test_scaffold_runs_its_own_tests(tmp_path):
 
 
 def test_mcp_stdio_and_write_boundary(tmp_path):
+    (tmp_path / "legacy.py").write_text("import bittensor as bt\nbt.AsyncSubtensor()\n")
+
     async def verify():
         params = StdioServerParameters(
             command=sys.executable, args=["-m", "bt11_dev_mcp.server"],
@@ -54,6 +56,10 @@ def test_mcp_stdio_and_write_boundary(tmp_path):
                 result = await session.call_tool("lookup_v11_api", {"query": "AddStake"})
                 assert not result.isError
                 assert json.loads(result.content[0].text)["sdk_version"] == "11.3.12"
+                result = await session.call_tool("scan_legacy_bt", {"path": "legacy.py"})
+                assert not result.isError
+                findings = json.loads(result.content[0].text)["findings"]
+                assert [hit["id"] for hit in findings] == ["symbol:AsyncSubtensor"]
                 result = await session.call_tool("generate_v11_scaffold", {"directory": "../escape"})
                 assert result.isError
                 result = await session.call_tool("generate_v11_scaffold", {"directory": "subnet"})
